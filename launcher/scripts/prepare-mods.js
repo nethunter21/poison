@@ -6,7 +6,6 @@ const fs = require('fs');
 const path = require('path');
 
 const MOD_DIR = path.resolve(__dirname, '..', '..', 'mod');
-const LEGACY_DIR = path.resolve(__dirname, '..', '..', 'mod-1.8.9');
 const OUT = path.resolve(__dirname, '..', 'build', 'mods');
 const FABRIC_API = '0.119.4+1.21.4';
 const API_URL = `https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/${FABRIC_API}/fabric-api-${encodeURIComponent(FABRIC_API)}.jar`;
@@ -39,19 +38,23 @@ async function get(url) {
   }
   console.log('  ✓ fabric-api', FABRIC_API);
 
-  // 1.8.9 (Legacy Fabric) — dependency-free, mixins only
-  console.log('• building POISON 1.8.9 mod');
-  const gradlewLegacy = path.join(LEGACY_DIR, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
-  execFileSync(gradlewLegacy, ['build', '--no-daemon', '-q'], { cwd: LEGACY_DIR, stdio: 'inherit', shell: process.platform === 'win32' });
-  const legacyJar = newest(path.join(LEGACY_DIR, 'build', 'libs'), /^poison-client-1\.8\.9-[\d.]+\.jar$/);
-  if (!legacyJar) throw new Error('1.8.9 mod jar not found');
-  fs.copyFileSync(path.join(LEGACY_DIR, 'build', 'libs', legacyJar), path.join(OUT, 'poison-client-1.8.9.jar'));
-  console.log('  ✓', legacyJar);
+  // 1.8.9 and 1.7.10 (Legacy Fabric) — dependency-free, mixins only
+  for (const v of ['1.8.9', '1.7.10']) {
+    const dir = path.resolve(__dirname, '..', '..', `mod-${v}`);
+    console.log(`• building POISON ${v} mod`);
+    const gw = path.join(dir, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
+    execFileSync(gw, ['build', '--no-daemon', '-q'], { cwd: dir, stdio: 'inherit', shell: process.platform === 'win32' });
+    const j = newest(path.join(dir, 'build', 'libs'), new RegExp(`^poison-client-${v.replace(/\./g, '\\.')}-[\\d.]+\\.jar$`));
+    if (!j) throw new Error(`${v} mod jar not found`);
+    fs.copyFileSync(path.join(dir, 'build', 'libs', j), path.join(OUT, `poison-client-${v}.jar`));
+    console.log('  ✓', j);
+  }
 
   fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
     mods: {
       '1.21.4': { jar: 'poison-client.jar', api: 'fabric-api.jar', loader: 'fabric', fabricApi: FABRIC_API },
       '1.8.9': { jar: 'poison-client-1.8.9.jar', loader: 'legacyfabric' },
+      '1.7.10': { jar: 'poison-client-1.7.10.jar', loader: 'legacyfabric' },
     },
   }, null, 2));
 })().catch((e) => { console.error(e); process.exit(1); });
