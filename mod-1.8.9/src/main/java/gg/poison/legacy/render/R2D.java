@@ -1,105 +1,66 @@
 package gg.poison.legacy.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import gg.poison.legacy.util.Theme;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
 import org.lwjgl.opengl.GL11;
 
-/** 2D drawing for the HUD / menu: gradients, soft glows, bloom text, circles. */
+/**
+ * Classic-layout drawing API, now backed by {@link Gfx} (anti-aliased shapes, gaussian glow)
+ * and {@link TtfFont} (smooth Inter text with real soft text glow).
+ */
 public final class R2D {
-    private static void begin() {
-        GlStateManager.enableBlend();
-        GlStateManager.disableTexture();
-        GlStateManager.blendFuncSeparate(770, 771, 1, 0);
-        GlStateManager.shadeModel(GL11.GL_SMOOTH);
-    }
-    private static void end() {
-        GlStateManager.shadeModel(GL11.GL_FLAT);
-        GlStateManager.enableTexture();
-        GlStateManager.disableBlend();
-    }
-    private static void c(BufferBuilder b, double x, double y, int argb) {
-        b.vertex(x, y, 0).color((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, argb >>> 24).next();
-    }
+    public static final float TEXT = 8f;
 
-    /** Four-corner gradient rectangle (tl, tr, br, bl). */
     public static void quad(double x1, double y1, double x2, double y2, int tl, int tr, int br, int bl) {
-        begin();
-        Tessellator t = Tessellator.getInstance();
-        BufferBuilder b = t.getBuffer();
-        b.begin(GL11.GL_QUADS, VertexFormats.POSITION_COLOR);
-        c(b, x1, y2, bl); c(b, x2, y2, br); c(b, x2, y1, tr); c(b, x1, y1, tl);
-        t.draw();
-        end();
+        Gfx.quad((float) x1, (float) y1, (float) x2, (float) y2, tl, tr, br, bl);
     }
     public static void rect(double x1, double y1, double x2, double y2, int c) { quad(x1, y1, x2, y2, c, c, c, c); }
     public static void hgrad(double x1, double y1, double x2, double y2, int l, int r) { quad(x1, y1, x2, y2, l, r, r, l); }
     public static void vgrad(double x1, double y1, double x2, double y2, int top, int bottom) { quad(x1, y1, x2, y2, top, top, bottom, bottom); }
 
-    /** Soft neon glow around a rectangle: layered fading borders (cheap bloom). */
+    /** Soft neon glow around a rectangle. */
     public static void glow(double x1, double y1, double x2, double y2, int color, float strength) {
         if (strength <= 0) return;
-        int layers = 7;
-        for (int i = layers; i >= 1; i--) {
-            int a = (int) (26 * strength * (1f - (i - 1f) / layers));
-            int col = Theme.alpha(color, a);
-            double o = i * 1.3;
-            rect(x1 - o, y1 - o, x2 + o, y1, col);
-            rect(x1 - o, y2, x2 + o, y2 + o, col);
-            rect(x1 - o, y1, x1, y2, col);
-            rect(x2, y1, x2 + o, y2, col);
-        }
+        Gfx.glow((float) x1, (float) y1, (float) x2, (float) y2, 2, 7, Gfx.alpha(color, (int) (150 * Math.min(1.6f, strength))));
     }
 
     /** Text with a coloured bloom behind it. */
     public static void glowText(String s, float x, float y, int color, float strength) {
-        TextRenderer tr = MinecraftClient.getInstance().textRenderer;
-        if (strength > 0) {
-            int a = Math.min(255, (int) (70 * strength));
-            int gc = Theme.alpha(color, a);
-            GlStateManager.enableBlend();
-            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
-                if (dx == 0 && dy == 0) continue;
-                tr.draw(s, (int) x + dx, (int) y + dy, gc, false);
-            }
-        }
-        tr.draw(s, (int) x, (int) y, color, true);
+        if (strength > 0) TtfFont.BOLD.drawGlow(s, x, y, Gfx.alpha(color, (int) (190 * Math.min(1.3f, strength))), TEXT);
+        TtfFont.BOLD.drawShadow(s, x, y, color, TEXT);
     }
 
-    public static void text(String s, float x, float y, int color) {
-        MinecraftClient.getInstance().textRenderer.draw(s, (int) x, (int) y, color, true);
-    }
-    public static int width(String s) { return MinecraftClient.getInstance().textRenderer.getStringWidth(s); }
+    public static void text(String s, float x, float y, int color) { TtfFont.REGULAR.drawShadow(s, x, y, color, TEXT); }
+    public static int width(String s) { return (int) Math.ceil(TtfFont.REGULAR.width(s, TEXT)); }
 
-    /** Ring (or filled circle when inner == 0). */
+    /** Ring (or filled circle when inner == 0), gradient from inner to outer colour. */
     public static void ring(double cx, double cy, double inner, double outer, int cIn, int cOut) {
-        begin();
-        Tessellator t = Tessellator.getInstance();
-        BufferBuilder b = t.getBuffer();
-        b.begin(GL11.GL_TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
-        for (int i = 0; i <= 48; i++) {
-            double a = i / 48.0 * Math.PI * 2;
-            c(b, cx + Math.cos(a) * outer, cy + Math.sin(a) * outer, cOut);
-            c(b, cx + Math.cos(a) * inner, cy + Math.sin(a) * inner, cIn);
+        Gl.begin();
+        Gl.noTexture();
+        GL11.glShadeModel(GL11.GL_SMOOTH);
+        GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
+        int seg = Math.max(32, (int) (outer * 3));
+        for (int i = 0; i <= seg; i++) {
+            double a = i / (double) seg * Math.PI * 2;
+            Gfx.color(cOut); GL11.glVertex2d(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+            Gfx.color(cIn); GL11.glVertex2d(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
         }
-        t.draw();
-        end();
+        GL11.glEnd();
+        GL11.glShadeModel(GL11.GL_FLAT);
+        Gl.end();
     }
 
     public static void line(double x1, double y1, double x2, double y2, float width, int color) {
-        begin();
+        Gl.begin();
+        Gl.noTexture();
+        GL11.glEnable(GL11.GL_LINE_SMOOTH);
         GL11.glLineWidth(width);
-        Tessellator t = Tessellator.getInstance();
-        BufferBuilder b = t.getBuffer();
-        b.begin(GL11.GL_LINES, VertexFormats.POSITION_COLOR);
-        c(b, x1, y1, color); c(b, x2, y2, color);
-        t.draw();
+        Gfx.color(color);
+        GL11.glBegin(GL11.GL_LINES);
+        GL11.glVertex2d(x1, y1);
+        GL11.glVertex2d(x2, y2);
+        GL11.glEnd();
         GL11.glLineWidth(1);
-        end();
+        GL11.glDisable(GL11.GL_LINE_SMOOTH);
+        Gl.end();
     }
 
     private R2D() {}

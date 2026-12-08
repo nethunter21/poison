@@ -4,6 +4,7 @@
   "package": "gg.poison.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BackgroundRendererMixin",
     "ClientPlayerEntityMixin",
     "ClientPlayerInteractionManagerMixin",
     "ClientWorldPropertiesMixin",
@@ -15,7 +16,8 @@
     "InGameHudMixin",
     "InGameOverlayRendererMixin",
     "MinecraftClientMixin",
-    "MouseMixin"
+    "MouseMixin",
+    "SkyRenderingMixin"
   ],
   "injectors": {
     "defaultRequire": 1

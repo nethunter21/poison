@@ -39,6 +39,16 @@ public final class Hud {
 
         GlStateManager.pushMatrix();
         if (Modules.SCREEN_GLOW.on()) screenGlow(sw, sh, g);
+        if (Modules.CUSTOM_HOTBAR.on()) MintHud.hotbar(mc, sw, sh);
+        if (Modules.HUD_LAYOUT.is("mint")) {
+            MintHud.render(mc, sw, sh, dt, g);
+            if (Modules.KEYSTROKES.on()) keystrokes(mc, sw - 70, sh - 96 - (Modules.CUSTOM_HOTBAR.on() ? 30 : 0), g);
+            if (Modules.CROSSHAIR.on() && mc.options.perspective == 0 && mc.currentScreen == null) crosshair(sw, sh, g);
+            Notifications.renderPills(sw, sh);
+            GlStateManager.popMatrix();
+            GlStateManager.color(1, 1, 1, 1);
+            return;
+        }
         int y = 4;
         if (Modules.WATERMARK.on()) y = watermark(g);
         y = pills(mc, y, g);
@@ -146,14 +156,17 @@ public final class Hud {
 
     private static void key(float x, float y, float w, float h, String label, boolean down, float g) {
         if (down) {
-            R2D.glow(x, y, x + w, y + h, Theme.accent(), g * 0.8f);
-            R2D.vgrad(x, y, x + w, y + h, Theme.alpha(Theme.accent(), 230), Theme.alpha(Theme.accent2(), 230));
-        } else R2D.rect(x, y, x + w, y + h, 0x90000000);
+            gg.poison.legacy.render.Gfx.glow(x, y, x + w, y + h, 4, 6, Theme.alpha(Theme.accent(), (int) (110 * Math.min(1.5f, g))));
+            gg.poison.legacy.render.Gfx.round(x, y, x + w, y + h, 4, Theme.accent());
+        } else gg.poison.legacy.render.Gfx.round(x, y, x + w, y + h, 4, 0xC00A0A0A);
         String[] lines = label.split("\n");
-        float ty = y + h / 2 - lines.length * 4.5f + 1;
+        float size = lines.length > 1 ? 6.2f : 7.6f;
+        float lh = gg.poison.legacy.render.TtfFont.BOLD.height(size) * 0.92f;
+        float ty = y + h / 2 - lines.length * lh / 2;
         for (String l : lines) {
-            R2D.text(l, x + w / 2 - R2D.width(l) / 2f, ty, down ? 0xFF140600 : Theme.TEXT);
-            ty += 9;
+            float tw = gg.poison.legacy.render.TtfFont.BOLD.width(l, size);
+            gg.poison.legacy.render.TtfFont.BOLD.draw(l, x + w / 2 - tw / 2, ty, down ? 0xFF04120B : 0xFFFFFFFF, size);
+            ty += lh;
         }
     }
 

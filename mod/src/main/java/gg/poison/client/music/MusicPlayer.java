@@ -12,6 +12,7 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.DataLine;
 import javax.sound.sampled.SourceDataLine;
 import java.io.BufferedInputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -30,7 +31,13 @@ import java.util.stream.Stream;
  * filter bank feeds the beat-reactive HUD glow.
  */
 public final class MusicPlayer {
-    private record Track(String title, String resource, Path file, double duration, List<Lyric> lyrics) {}
+    private static final class Track {
+        final String title, artist, resource; final Path file; final double duration; volatile List<Lyric> lyrics;
+        Track(String title, String artist, String resource, Path file, double duration, List<Lyric> lyrics) {
+            this.title = title; this.artist = artist; this.resource = resource; this.file = file; this.duration = duration; this.lyrics = lyrics;
+        }
+        String title() { return title; } Path file() { return file; } double duration() { return duration; } List<Lyric> lyrics() { return lyrics; }
+    }
     /** One timed lyric line (seconds). */
     public record Lyric(double time, String text) {}
 
@@ -45,8 +52,24 @@ public final class MusicPlayer {
 
     public static Path userDir() { return FabricLoader.getInstance().getGameDir().resolve("poison").resolve("music"); }
 
+    /** Music folders: the launcher's shared library (-Dpoison.music) and this instance's own folder. */
+    public static List<Path> userDirs() {
+        List<Path> dirs = new ArrayList<>();
+        String shared = System.getProperty("poison.music");
+        if (shared != null && !shared.isEmpty()) dirs.add(Path.of(shared));
+        dirs.add(userDir());
+        return dirs;
+    }
+
+    private static List<Lyric> conv(List<Lyrics.Line> ls) {
+        List<Lyric> out = new ArrayList<>();
+        for (Lyrics.Line l : ls) out.add(new Lyric(l.time, l.text));
+        return out;
+    }
+
     public static void scan() {
         TRACKS.clear();
+        List<Track> builtIn = new ArrayList<>();
         try (InputStream in = MusicPlayer.class.getResourceAsStream("/assets/poison/music/index.txt")) {
             if (in != null) for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 String[] kv = line.trim().split("=", 2);
@@ -55,21 +78,40 @@ public final class MusicPlayer {
                 double dur = td.length > 1 ? parseD(td[1]) : 0;
                 String res = "/assets/poison/music/" + kv[0];
                 String lrc = res.replaceFirst("\\.[^.]+$", ".lrc");
-                TRACKS.add(new Track(td[0], res, null, dur, parseLrc(MusicPlayer.class.getResourceAsStream(lrc))));
+                builtIn.add(new Track(td[0], "POISON FM", res, null, dur, parseLrc(MusicPlayer.class.getResourceAsStream(lrc))));
             }
         } catch (Exception e) { PoisonClient.LOG.warn("music index", e); }
-        try {
-            Files.createDirectories(userDir());
-            try (Stream<Path> s = Files.list(userDir())) {
-                s.filter(p -> { String n = p.getFileName().toString().toLowerCase(); return n.endsWith(".ogg") || n.endsWith(".wav"); })
-                 .sorted().forEach(p -> {
-                     Path lrc = p.resolveSibling(p.getFileName().toString().replaceFirst("\\.[^.]+$", ".lrc"));
-                     List<Lyric> ly = List.of();
-                     try { if (Files.exists(lrc)) ly = parseLrc(Files.newInputStream(lrc)); } catch (Exception ignored) { }
-                     TRACKS.add(new Track(p.getFileName().toString().replaceFirst("\\.[^.]+$", ""), null, p, wavDuration(p), ly));
-                 });
-            }
-        } catch (Exception e) { PoisonClient.LOG.warn("music folder", e); }
+        List<Track> needLyrics = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Path dir : userDirs()) {
+            try {
+                Files.createDirectories(dir);
+                try (Stream<Path> st = Files.list(dir)) {
+                    st.filter(p -> { String n = p.getFileName().toString().toLowerCase(); return n.endsWith(".ogg") || n.endsWith(".wav"); })
+                      .sorted().forEach(p -> {
+                          if (!seen.add(p.getFileName().toString().toLowerCase())) return;
+                          Lyrics.Meta m = Lyrics.meta(p.toFile());
+                          List<Lyric> ly = conv(Lyrics.load(Lyrics.lrcFor(p.toFile())));
+                          double dur = m.duration > 0 ? m.duration : wavDuration(p);
+                          Track t = new Track(m.title, m.artist.isEmpty() ? "Local file" : m.artist, null, p, dur, ly);
+                          TRACKS.add(t);
+                          if (ly.isEmpty()) needLyrics.add(t);
+                      });
+                }
+            } catch (Exception e) { PoisonClient.LOG.warn("music folder {}", dir, e); }
+        }
+        TRACKS.addAll(builtIn); // your own songs first
+        // songs without a .lrc: look their lyrics up in the background (any language)
+        if (!needLyrics.isEmpty() && Modules.LYRICS_FETCH.get()) {
+            Thread th = new Thread(() -> {
+                for (Track t : needLyrics) {
+                    File f = t.file.toFile();
+                    if (Lyrics.fetch(f, Lyrics.meta(f))) t.lyrics = conv(Lyrics.load(Lyrics.lrcFor(f)));
+                }
+            }, "POISON-lyrics");
+            th.setDaemon(true);
+            th.start();
+        }
     }
 
     private static double parseD(String s) { try { return Double.parseDouble(s.trim()); } catch (Exception e) { return 0; } }
@@ -111,7 +153,7 @@ public final class MusicPlayer {
         return l != null ? l.getMicrosecondPosition() / 1e6 : 0;
     }
     public static double duration() { int i = index; return i >= 0 && i < TRACKS.size() ? TRACKS.get(i).duration() : 0; }
-    public static String artist() { int i = index; return i >= 0 && i < TRACKS.size() ? (TRACKS.get(i).file() == null ? "POISON FM" : "Local file") : ""; }
+    public static String artist() { int i = index; return i >= 0 && i < TRACKS.size() ? TRACKS.get(i).artist : ""; }
 
     /** Current lyric line, or null. */
     public static Lyric lyric() { return lyricAt(0); }

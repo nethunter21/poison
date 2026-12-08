@@ -50,9 +50,24 @@ public class HeldItemRendererMixin {
         ci.cancel();
     }
 
+    @Unique private static boolean poison$glowPass;
+
     /** First person: draw the animated balisong instead of any sword (visual only). */
     @Inject(method = "renderItem", at = @At("HEAD"), cancellable = true)
     private void poison$knife(LivingEntity entity, ItemStack stack, ModelTransformation.Mode mode, CallbackInfo ci) {
+        // Item Glow: enlarged flat-colour silhouettes behind the item, then the item itself on top
+        if (!poison$glowPass && Modules.ITEM_GLOW.on() && mode == ModelTransformation.Mode.FIRST_PERSON && stack != null
+                && !(Modules.BUTTERFLY.on() && stack.getItem() instanceof SwordItem) && gg.poison.legacy.module.Modules.q() > 0.3f) {
+            poison$glowPass = true;
+            try {
+                for (int i = 0; i < gg.poison.legacy.render.ItemGlow.SCALES.length; i++) {
+                    gg.poison.legacy.render.ItemGlow.begin(i);
+                    ((HeldItemRenderer) (Object) this).renderItem(entity, stack, mode);
+                    gg.poison.legacy.render.ItemGlow.end();
+                }
+            } finally { poison$glowPass = false; }
+        }
+        if (poison$glowPass) return;
         if (Modules.BUTTERFLY.on() && mode == ModelTransformation.Mode.FIRST_PERSON && stack != null && stack.getItem() instanceof SwordItem) {
             Balisong.renderFirstPerson();
             ci.cancel();

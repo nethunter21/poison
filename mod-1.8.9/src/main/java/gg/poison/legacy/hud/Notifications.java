@@ -28,6 +28,30 @@ public final class Notifications {
         if (Modules.NOTIFS.on()) push(m.name, m.on() ? "enabled" : "disabled", m.on() ? 0xFF00FF9D : 0xFFA3958A);
     }
 
+    /** Mint layout: small black pills stacked above the hotbar, e.g. "Motion Blur enabled". */
+    public static void renderPills(int sw, int sh) {
+        long now = System.currentTimeMillis();
+        float y = sh - (Modules.CUSTOM_HOTBAR.on() ? 58 : 62);
+        synchronized (TOASTS) {
+            for (Iterator<Toast> it = TOASTS.iterator(); it.hasNext(); ) if (now - it.next().t > 2200) it.remove();
+            for (int i = TOASTS.size() - 1; i >= 0; i--) {
+                Toast t = TOASTS.get(i);
+                float age = (now - t.t) / 1000f;
+                float a = Math.min(1, age / 0.15f) * Math.min(1, (2.2f - age) / 0.3f);
+                String msg = t.title.equals("POISON FM") || t.title.equals("POISON") || t.title.equals("HODL") ? t.body : t.title + " " + t.body;
+                float w = MintHud.fw(msg, false) + 22, h = 12;
+                float x = sw / 2f - w / 2f;
+                float yy = y + (1 - Math.min(1, age / 0.15f)) * 6;
+                gg.poison.legacy.render.Gfx.pill(x, yy, x + w, yy + h, Theme.alpha(0x080808, (int) (225 * a)));
+                MintHud.ft(msg, x + 6, yy + 2.2f, Theme.alpha(0xFFFFFF, (int) (255 * a)), false);
+                boolean on = !t.body.equals("disabled");
+                gg.poison.legacy.render.Gfx.circle(x + w - 9, yy + 6, 3, on ? Theme.alpha(Theme.accent(), (int) (255 * a)) : Theme.alpha(0x8A8A8A, (int) (255 * a)));
+                if (!on) gg.poison.legacy.render.Gfx.circle(x + w - 9, yy + 6, 2, Theme.alpha(0x080808, (int) (225 * a)));
+                y -= h + 3;
+            }
+        }
+    }
+
     public static void render(int sw, int sh, float g) {
         long now = System.currentTimeMillis();
         int y = sh - 40;

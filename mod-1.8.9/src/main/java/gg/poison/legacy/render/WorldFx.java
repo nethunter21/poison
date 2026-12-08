@@ -32,12 +32,15 @@ public final class WorldFx {
     private static final Random RNG = new Random();
 
     private static final class Ring { final double x, y, z; final long t; Ring(double x, double y, double z) { this.x = x; this.y = y; this.z = z; this.t = System.currentTimeMillis(); } }
+    /** shape: 0 spark, 1 coin, 2 heart, 3 crystal shard, 4 vortex streak, 5 confetti */
     private static final class Particle {
         double x, y, z, vx, vy, vz; final int color; final float size; final long born; final float life; final int shape;
+        float grav = 0.008f, drag = 0.96f; double ocx, ocz, ang, rad, spin; final float phase = RNG.nextFloat() * 6.28f;
         Particle(double x, double y, double z, double vx, double vy, double vz, int color, float size, float life, int shape) {
             this.x = x; this.y = y; this.z = z; this.vx = vx; this.vy = vy; this.vz = vz; this.color = color; this.size = size; this.life = life; this.shape = shape; this.born = System.currentTimeMillis();
         }
     }
+    private static int budget(int n) { return Math.max(3, Math.round(n * Math.min(1.3f, Modules.q()))); }
     private static final class Bolt { final double x, y, z; final long t; final double[] jag; Bolt(double x, double y, double z) {
         this.x = x; this.y = y; this.z = z; this.t = System.currentTimeMillis(); jag = new double[24]; for (int i = 0; i < jag.length; i++) jag[i] = (RNG.nextDouble() - 0.5) * 0.9; } }
     private static final class FloatText { final double x, y, z; final String text; final int color; final long t;
@@ -82,14 +85,18 @@ public final class WorldFx {
         HIT.put(target.getEntityId(), System.currentTimeMillis());
         if (!Modules.HIT_FX.on()) return;
         String st = Modules.HIT_STYLE.get();
-        int n = (int) Modules.HIT_AMOUNT.get().doubleValue();
+        int n = budget((int) Modules.HIT_AMOUNT.get().doubleValue());
         double cx = target.x, cy = target.y + target.height * 0.6, cz = target.z;
         for (int i = 0; i < n; i++) {
-            int color = st.equals("coins") ? 0xFFFFC233 : st.equals("hearts") ? 0xFFFF2E55 : st.equals("hex") ? 0xFF00FF66 : (RNG.nextBoolean() ? Theme.accent() : Theme.accent2());
-            int shape = st.equals("coins") ? 1 : st.equals("hearts") ? 2 : 0;
-            double sp = 0.06 + RNG.nextDouble() * 0.12;
+            int color = st.equals("coins") ? (RNG.nextBoolean() ? 0xFFFFC233 : 0xFFFFE08A) : st.equals("hearts") ? 0xFFFF2E63 : st.equals("hex") ? 0xFF00FF66
+                : st.equals("crystal") ? Theme.lerp(Theme.accent(), 0xFFFFFFFF, RNG.nextFloat() * 0.5f) : (RNG.nextBoolean() ? Theme.accent() : Theme.accent2());
+            int shape = st.equals("coins") ? 1 : st.equals("hearts") ? 2 : st.equals("crystal") ? 3 : 0;
+            double sp = (shape == 3 ? 0.10 : 0.06) + RNG.nextDouble() * 0.12;
             double a = RNG.nextDouble() * Math.PI * 2, el = (RNG.nextDouble() - 0.3) * Math.PI;
-            PARTICLES.add(new Particle(cx, cy, cz, Math.cos(a) * Math.cos(el) * sp, Math.sin(el) * sp + 0.05, Math.sin(a) * Math.cos(el) * sp, color, 0.025f + RNG.nextFloat() * 0.025f, 0.6f + RNG.nextFloat() * 0.5f, shape));
+            Particle q = new Particle(cx, cy, cz, Math.cos(a) * Math.cos(el) * sp, Math.sin(el) * sp + 0.05, Math.sin(a) * Math.cos(el) * sp, color,
+                (shape == 3 ? 0.03f : 0.025f) + RNG.nextFloat() * 0.025f, 0.6f + RNG.nextFloat() * 0.5f, shape);
+            if (shape == 3) { q.grav = 0.004f; q.drag = 0.9f; }
+            PARTICLES.add(q);
         }
     }
 
@@ -104,12 +111,24 @@ public final class WorldFx {
         } else if (fx.equals("rekt")) {
             TEXTS.add(new FloatText(x, y + e.height + 0.3, z, "REKT", Theme.accent()));
             mc.world.playSound(x, y, z, "random.orb", 1f, 0.7f, false);
+        } else if (fx.equals("vortex")) {
+            int n = budget(90);
+            for (int i = 0; i < n; i++) {
+                Particle q = new Particle(x, y + RNG.nextDouble() * 0.4, z, 0, 0.03 + RNG.nextDouble() * 0.05, 0, Theme.grad(i / (float) n), 0.03f + RNG.nextFloat() * 0.03f, 1.3f + RNG.nextFloat() * 0.6f, 4);
+                q.ocx = x; q.ocz = z; q.ang = RNG.nextDouble() * Math.PI * 2; q.rad = 0.3 + RNG.nextDouble() * 0.9; q.spin = 0.12 + RNG.nextDouble() * 0.1; q.grav = 0;
+                PARTICLES.add(q);
+            }
+            RINGS.add(new Ring(x, y + 0.05, z));
+            mc.world.playSound(x, y, z, "mob.endermen.portal", 0.7f, 1.3f, false);
         } else {
             boolean coins = fx.equals("liquidation");
-            for (int i = 0; i < 70; i++) {
+            int n = budget(70);
+            for (int i = 0; i < n; i++) {
                 double a = RNG.nextDouble() * Math.PI * 2, sp = 0.08 + RNG.nextDouble() * 0.22;
-                int c = coins ? (RNG.nextBoolean() ? 0xFFFFC233 : 0xFFFF8A00) : Theme.hsv(RNG.nextFloat(), 0.8f, 1f, 255);
-                PARTICLES.add(new Particle(x, y + e.height * 0.5, z, Math.cos(a) * sp, 0.15 + RNG.nextDouble() * 0.25, Math.sin(a) * sp, c, 0.045f, 1.4f, coins ? 1 : 0));
+                int c = coins ? (RNG.nextBoolean() ? 0xFFFFC233 : 0xFFFF8A00) : Theme.hsv(RNG.nextFloat(), 0.75f, 1f, 255);
+                Particle q = new Particle(x, y + e.height * 0.5, z, Math.cos(a) * sp, 0.15 + RNG.nextDouble() * 0.25, Math.sin(a) * sp, c, coins ? 0.05f : 0.04f, coins ? 1.4f : 2.2f, coins ? 1 : 5);
+                if (!coins) { q.grav = 0.006f; q.drag = 0.93f; }
+                PARTICLES.add(q);
             }
             RINGS.add(new Ring(x, y + 0.05, z));
             if (coins) TEXTS.add(new FloatText(x, y + e.height + 0.3, z, "LIQUIDATED", 0xFFFFC233));
@@ -147,7 +166,6 @@ public final class WorldFx {
         if (Modules.TRAILS.on() && TRAIL.size() > 1) renderTrail(px, py, pz, cx, cy, cz, g);
         if (Modules.AURA.on()) renderAura(px, py, pz, cx, cy, cz, g);
         if (Modules.CHINA_HAT.on() && mc.options.perspective != 0) renderHat(p, px, py, pz, cx, cy, cz, g);
-        renderParticles(d, cx, cy, cz, dt);
         renderBolts(cx, cy, cz);
 
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -155,7 +173,12 @@ public final class WorldFx {
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.enableCull();
         GlStateManager.enableTexture();
+        Sprites.basis(d.yaw, d.pitch);
+        boolean paused = Modules.PAUSE_FX_UNFOCUSED.get() && Modules.PERFORMANCE.on() && !org.lwjgl.opengl.Display.isActive();
+        if (!paused) Ambient.render(mc, cx, cy, cz, dt);
+        renderParticles(cx, cy, cz, dt);
         renderTexts(d, cx, cy, cz);
+        if (!paused) Lyrics3D.render(mc, d, cx, cy, cz, px, py, pz);
         GlStateManager.disableBlend();
         GlStateManager.popMatrix();
         GlStateManager.color(1, 1, 1, 1);
@@ -242,42 +265,67 @@ public final class WorldFx {
         GL11.glLineWidth(1f);
     }
 
-    private static void renderParticles(EntityRenderDispatcher d, double cx, double cy, double cz, float dt) {
+    private static void renderParticles(double cx, double cy, double cz, float dt) {
+        if (PARTICLES.isEmpty()) return;
         long now = System.currentTimeMillis();
-        Tessellator t = Tessellator.getInstance();
-        BufferBuilder b = t.getBuffer();
-        // camera-facing basis from the camera yaw/pitch
-        double yaw = Math.toRadians(d.yaw), pitch = Math.toRadians(d.pitch);
-        double rx = Math.cos(yaw), rz = Math.sin(yaw);
-        double ux = Math.sin(yaw) * Math.sin(pitch), uy = Math.cos(pitch), uz = -Math.cos(yaw) * Math.sin(pitch);
-        b.begin(GL11.GL_QUADS, VertexFormats.POSITION_COLOR);
+        float s60 = dt * 60;
         for (Iterator<Particle> it = PARTICLES.iterator(); it.hasNext(); ) {
             Particle q = it.next();
-            float age = (now - q.born) / 1000f;
-            if (age > q.life) { it.remove(); continue; }
-            float s60 = dt * 60;
+            if ((now - q.born) / 1000f > q.life) { it.remove(); continue; }
+            if (q.shape == 4) { // spiral up and outwards
+                q.ang += q.spin * s60; q.rad += 0.004 * s60; q.y += q.vy * s60;
+                double nx = q.ocx + Math.cos(q.ang) * q.rad, nz = q.ocz + Math.sin(q.ang) * q.rad;
+                q.vx = nx - q.x; q.vz = nz - q.z; q.x = nx; q.z = nz;
+                continue;
+            }
             q.x += q.vx * s60; q.y += q.vy * s60; q.z += q.vz * s60;
-            q.vy -= 0.008 * s60; q.vx *= Math.pow(0.96, s60); q.vz *= Math.pow(0.96, s60);
-            float f = 1 - age / q.life;
-            double x = q.x - cx, y = q.y - cy, z = q.z - cz;
-            // soft halo first, then the bright core: reads as a glowing ember
-            for (int layer = 0; layer < 2; layer++) {
-                double s = q.size * (layer == 0 ? 3.2 : 1) * (q.shape == 2 ? 1.3 : 1);
-                int col = layer == 0 ? Theme.alpha(q.color, (int) (70 * f)) : Theme.alpha(Theme.lerp(q.color, 0xFFFFFFFF, 0.35f), (int) (255 * f));
-                if (q.shape == 2 || q.shape == 1) { // diamond / coin
-                    c(b, x + ux * s, y + uy * s, z + uz * s, col);
-                    c(b, x + rx * s, y, z + rz * s, col);
-                    c(b, x - ux * s, y - uy * s, z - uz * s, col);
-                    c(b, x - rx * s, y, z - rz * s, col);
-                } else {
-                    c(b, x - rx * s - ux * s, y - uy * s, z - rz * s - uz * s, col);
-                    c(b, x + rx * s - ux * s, y - uy * s, z + rz * s - uz * s, col);
-                    c(b, x + rx * s + ux * s, y + uy * s, z + rz * s + uz * s, col);
-                    c(b, x - rx * s + ux * s, y + uy * s, z - rz * s + uz * s, col);
+            q.vy -= q.grav * s60;
+            double dr = Math.pow(q.drag, s60);
+            q.vx *= dr; q.vz *= dr;
+            if (q.shape == 5) q.vy *= Math.pow(0.97, s60);
+        }
+        boolean halos = Modules.q() > 0.4f;
+        // soft halos (additive glow texture), then crisp anti-aliased cores
+        for (int pass = halos ? 0 : 1; pass < 2; pass++) {
+            Sprites.begin(pass == 0, true);
+            for (Particle q : PARTICLES) {
+                float age = (now - q.born) / 1000f, f = Math.max(0, 1 - age / q.life);
+                float fade = f * Math.min(1, age * 12);
+                double x = q.x - cx, y = q.y - cy, z = q.z - cz;
+                if (pass == 0) {
+                    Sprites.quad(x, y, z, q.size * (q.shape == 3 ? 5 : 4.2), Theme.alpha(q.color, (int) (110 * fade)));
+                    continue;
+                }
+                int core = Theme.alpha(Theme.lerp(q.color, 0xFFFFFFFF, 0.3f), (int) (255 * fade));
+                switch (q.shape) {
+                    case 1: { // spinning coin
+                        double w = Math.abs(Math.cos(age * 9 + q.phase));
+                        Sprites.stretched(x, y, z, Sprites.ux * q.size * 1.2, Sprites.uy * q.size * 1.2, Sprites.uz * q.size * 1.2, q.size * (0.25 + 1.0 * w), core);
+                        break;
+                    }
+                    case 2: { // heart: two lobes + tip
+                        double s = q.size * 0.62;
+                        Sprites.quad(x - Sprites.rx * s, y + Sprites.uy * s * 0.4, z - Sprites.rz * s, s * 1.05, core);
+                        Sprites.quad(x + Sprites.rx * s, y + Sprites.uy * s * 0.4, z + Sprites.rz * s, s * 1.05, core);
+                        Sprites.stretched(x, y - Sprites.uy * s * 0.5, z, Sprites.ux * s * 1.5, Sprites.uy * s * 1.5, Sprites.uz * s * 1.5, s * 1.4, core);
+                        break;
+                    }
+                    case 3: case 4: { // shard / streak along velocity
+                        double vl = Math.sqrt(q.vx * q.vx + q.vy * q.vy + q.vz * q.vz) + 1e-6;
+                        double len = q.size * (q.shape == 3 ? 2.6 : 3.2) * Math.min(2.5, 0.6 + vl * 12);
+                        Sprites.stretched(x, y, z, q.vx / vl * len, q.vy / vl * len, q.vz / vl * len, q.size * 0.55, core);
+                        break;
+                    }
+                    case 5: { // confetti flake
+                        double w = Math.abs(Math.sin(age * 7 + q.phase));
+                        Sprites.stretched(x, y, z, Sprites.rx * q.size, 0, Sprites.rz * q.size, q.size * (0.2 + 0.8 * w), core);
+                        break;
+                    }
+                    default: Sprites.quad(x, y, z, q.size, core);
                 }
             }
+            Sprites.end();
         }
-        t.draw();
     }
 
     private static void renderBolts(double cx, double cy, double cz) {

@@ -15,7 +15,8 @@ public final class Theme {
         if (m.equals("blood")) return new int[] { 0xFFFF1744, 0xFFFF6A3D };
         if (m.equals("ice")) return new int[] { 0xFF7DD3FC, 0xFFA5B4FC };
         if (m.equals("rainbow")) return new int[] { wave(0, 1f), wave(6, 1f) };
-        return new int[] { 0xFFFF8A00, 0xFFFF2E88 };
+        if (m.equals("poison")) return new int[] { 0xFFFF8A00, 0xFFFF2E88 };
+        return new int[] { 0xFF4DFFB4, 0xFF1ED98F }; // mint
     }
 
     public static int accent() { return pair()[0]; }

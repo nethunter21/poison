@@ -12,6 +12,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin {
+    /** Custom skybox (overworld only; vanilla sky until the texture is ready). */
+    @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
+    private void poison$sky(float tickDelta, int anaglyph, CallbackInfo ci) {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc.world == null || mc.world.dimension.getType() != 0 || !gg.poison.legacy.render.Sky.active()) return;
+        gg.poison.legacy.render.Sky.render();
+        ci.cancel();
+    }
+
     /** Neon block outline on the block YOU are looking at (same block vanilla outlines). */
     @Inject(method = "drawBlockOutline", at = @At("HEAD"), cancellable = true)
     private void poison$outline(PlayerEntity player, BlockHitResult hit, int i, float tickDelta, CallbackInfo ci) {

@@ -24,6 +24,7 @@ public class PoisonLegacy implements ClientModInitializer {
     private static float lastAutoFlip, zoomCur = 1f;
     private static long lastFrame = System.nanoTime();
     private static boolean joined;
+    private static final java.util.Set<gg.poison.legacy.module.Module> KEY_DOWN = new java.util.HashSet<gg.poison.legacy.module.Module>();
 
     @Override
     public void onInitializeClient() {
@@ -49,13 +50,25 @@ public class PoisonLegacy implements ClientModInitializer {
         boolean[] e = new boolean[KEYS.length];
         for (int i = 0; i < KEYS.length; i++) e[i] = pressed(i) && inGame;
         if (e[0] && mc.player != null) mc.setScreen(new ClickGui());
+        // per-module keybinds (middle-click a module in the menu, then press a key)
+        for (gg.poison.legacy.module.Module mod : Modules.ALL) {
+            if (mod.key <= 0) continue;
+            boolean down = inGame && Keyboard.isKeyDown(mod.key);
+            if (down && !KEY_DOWN.contains(mod)) { mod.toggle(); Notifications.module(mod); ConfigManager.markDirty(); }
+            if (down) KEY_DOWN.add(mod); else KEY_DOWN.remove(mod);
+        }
+        gg.poison.legacy.hud.MintHud.tickTps(mc);
         if (e[3]) MusicPlayer.prev();
         if (e[4]) MusicPlayer.next();
         if (e[5]) MusicPlayer.togglePause();
         if (!Modules.MUSIC_PLAYER.on() && MusicPlayer.current() != null && !MusicPlayer.isPaused()) MusicPlayer.stop();
 
         if (mc.player == null) { joined = false; return; }
-        if (!joined) { joined = true; Notifications.push("POISON", "1.8.9 client loaded - Right Shift = menu", 0xFFFF8A00); }
+        if (!joined) {
+            joined = true;
+            Notifications.push("POISON", "client loaded · Right Shift = menu", gg.poison.legacy.util.Theme.accent());
+            if (Modules.MUSIC_PLAYER.on() && Modules.MUSIC_AUTOPLAY.get() && MusicPlayer.current() == null) MusicPlayer.next();
+        }
         WorldFx.tick();
         ItemStack held = mc.player.getMainHandStack();
         boolean sword = held != null && held.getItem() instanceof SwordItem;

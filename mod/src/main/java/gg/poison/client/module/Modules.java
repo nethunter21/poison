@@ -31,6 +31,15 @@ public final class Modules {
     public static final Module BLOCK_OUTLINE = m("outline", "Block Outline", RENDER, true, "Glowing outline + fill on the block you look at.");
     public static final Setting.Bool OUTLINE_FILL = BLOCK_OUTLINE.add(new Setting.Bool("fill", "Fill", true));
 
+    // ---------------- WORLD ----------------
+    public static final Module SKYBOX = m("skybox", "Custom Sky", WORLD, true, "Hand-made animated skies (overworld). Generated once, drawn as one textured dome.");
+    public static final Setting.Mode SKY_STYLE = SKYBOX.add(new Setting.Mode("style", "Sky", "aurora", "aurora", "nebula", "sunset", "synthwave", "deep", "matrix"));
+    public static final Setting.Num SKY_SPEED = SKYBOX.add(new Setting.Num("speed", "Rotation speed", 1, 0, 4, 0.1));
+    public static final Setting.Bool SKY_STARS = SKYBOX.add(new Setting.Bool("stars", "Stars", true));
+    public static final Module PARTICLES = m("particles", "World Particles", WORLD, true, "Ambient particles drifting around you.");
+    public static final Setting.Mode PARTICLE_STYLE = PARTICLES.add(new Setting.Mode("style", "Style", "fireflies", "fireflies", "snow", "petals", "embers", "coins", "orbs"));
+    public static final Setting.Num PARTICLE_DENSITY = PARTICLES.add(new Setting.Num("density", "Density", 1, 0.2, 3, 0.1));
+
     // ---------------- EFFECTS (self-only / feedback on your own hits) ----------------
     public static final Module JUMP_CIRCLES = m("jumpcircles", "Jump Circles", FX, true, "Glowing rings expand on the ground where you jump.");
     public static final Setting.Num JUMP_SIZE = JUMP_CIRCLES.add(new Setting.Num("size", "Size", 1.4, 0.5, 3, 0.1));
@@ -115,9 +124,10 @@ public final class Modules {
     public static final Setting.Num MUSIC_VOLUME = MUSIC.add(new Setting.Num("volume", "Volume", 0.6, 0, 1, 0.01));
     public static final Setting.Bool MUSIC_SHUFFLE = MUSIC.add(new Setting.Bool("shuffle", "Shuffle", false));
     public static final Setting.Bool MUSIC_AUTOPLAY = MUSIC.add(new Setting.Bool("autoplay", "Autoplay on join", false));
-    public static final Module LYRICS = m("lyrics", "Lyrics", Category.MUSIC, true, "Synced lyrics (.lrc) in a pill and as giant 3D text in the world.").bind(75 /* K */);
+    public static final Module LYRICS = m("lyrics", "Lyrics", Category.MUSIC, true, "Synced lyrics (auto-downloaded, any language) in a pill and as giant 3D text in the world.").bind(75 /* K */);
     public static final Setting.Bool LYRICS_3D = LYRICS.add(new Setting.Bool("world", "3D world lyrics", true));
     public static final Setting.Num LYRICS_SIZE = LYRICS.add(new Setting.Num("size", "3D size", 1, 0.4, 2, 0.05));
+    public static final Setting.Bool LYRICS_FETCH = LYRICS.add(new Setting.Bool("fetch", "Find lyrics online", true));
     public static final Module BEAT_SYNC = m("beatsync", "Beat-Reactive Glow", Category.MUSIC, true, "HUD glow pulses with the bass.");
 
     // ---------------- CRYPTO ----------------
@@ -127,6 +137,18 @@ public final class Modules {
     // ---------------- UTILITY ----------------
     public static final Module TOGGLE_SPRINT = m("togglesprint", "Toggle Sprint", UTIL, true, "Keeps you sprinting while you move forward (same as vanilla's toggle option).");
     public static final Module NOTIFS = m("notifs", "Notifications", UTIL, true, "Toast when a module is toggled.");
+
+    // ---------------- PERFORMANCE ----------------
+    public static final Module PERFORMANCE = m("performance", "Performance", PERF, true, "Scales every POISON effect to your PC. Low keeps 100+ FPS on weak laptops.");
+    public static final Setting.Mode QUALITY = PERFORMANCE.add(new Setting.Mode("quality", "Effects quality", "high", "low", "medium", "high", "ultra"));
+    public static final Setting.Bool FPS_LIMIT_MENU = PERFORMANCE.add(new Setting.Bool("menufps", "30 FPS in menus", true));
+    public static final Setting.Bool PAUSE_FX_UNFOCUSED = PERFORMANCE.add(new Setting.Bool("unfocused", "Pause effects when tabbed out", true));
+
+    /** Effect budget multiplier from the quality preset. */
+    public static float q() {
+        if (!PERFORMANCE.on()) return 1f;
+        switch (QUALITY.get()) { case "low": return 0.35f; case "medium": return 0.65f; case "ultra": return 1.6f; default: return 1f; }
+    }
 
     public static Module byId(String id) {
         for (Module mod : ALL) if (mod.id.equals(id)) return mod;

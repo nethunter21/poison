@@ -78,7 +78,7 @@ public final class WorldFx {
         HIT.put(target.getId(), System.currentTimeMillis());
         if (!Modules.HIT_FX.on()) return;
         String st = Modules.HIT_STYLE.get();
-        int n = (int) Modules.HIT_AMOUNT.get().doubleValue();
+        int n = Math.max(3, Math.round((float) Modules.HIT_AMOUNT.get().doubleValue() * Math.min(1.3f, Modules.q())));
         double cx = target.getX(), cy = target.getY() + target.getHeight() * 0.6, cz = target.getZ();
         if (st.equals("crystal")) {
             for (int i = 0; i < n; i++) {
@@ -110,7 +110,7 @@ public final class WorldFx {
             BOLTS.add(new Bolt(x, y, z, System.currentTimeMillis(), jag));
             mc.world.playSound(mc.player, x, y, z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 0.5f, 1.4f);
         } else if (fx.equals("vortex")) {
-            for (int i = 0; i < 70; i++) {
+            for (int i = 0, n = Math.round(70 * Math.min(1.3f, Modules.q())); i < n; i++) {
                 Particle q = new Particle(x, y + 0.1, z, 0, 0.025 + RNG.nextDouble() * 0.03, 0, i % 3 == 0 ? 0xFFD8FFF0 : Colors.accent(), 0.07f + RNG.nextFloat() * 0.08f, 1.6f + RNG.nextFloat() * 0.6f, 4);
                 q.ocx = x; q.ocz = z; q.ang = RNG.nextDouble() * Math.PI * 2; q.rad = 0.2 + RNG.nextDouble() * 0.5;
                 PARTICLES.add(q);
@@ -216,8 +216,11 @@ public final class WorldFx {
                     new double[] { x + Math.cos(a1) * size, top, z + Math.sin(a1) * size }, new double[] { x + Math.cos(a0) * size, top, z + Math.sin(a0) * size }, apex, apex, e1, e0);
             }
         }
-        // particles (camera-facing glow embers)
         org.joml.Quaternionf rot = cam.getRotation();
+        boolean paused = Modules.PERFORMANCE.on() && Modules.PAUSE_FX_UNFOCUSED.get() && !mc.isWindowFocused();
+        if (!paused) Ambient.render(mc, m, rot, vcp, c.x, c.y, c.z, dt);
+        glow = vcp.getBuffer(RenderLayer.getLightning());
+        // particles (camera-facing glow embers)
         org.joml.Vector3f right = new org.joml.Vector3f(1, 0, 0).rotate(rot), up = new org.joml.Vector3f(0, 1, 0).rotate(rot);
         for (Iterator<Particle> it = PARTICLES.iterator(); it.hasNext(); ) {
             Particle q = it.next();

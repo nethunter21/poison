@@ -28,9 +28,15 @@ import java.util.Random;
  */
 public final class MusicPlayer {
     private static final class Track {
-        final String title; final URL url;
-        Track(String title, URL url) { this.title = title; this.url = url; }
+        final String title, artist; final URL url; final File file; final double duration;
+        volatile List<Lyrics.Line> lyrics;
+        Track(String title, String artist, URL url, File file, double duration, List<Lyrics.Line> lyrics) {
+            this.title = title; this.artist = artist; this.url = url; this.file = file; this.duration = duration; this.lyrics = lyrics;
+        }
     }
+    private static volatile SourceDataLine curLine;
+    private static volatile long lineStartUs;
+    private static volatile double wavDuration;
 
     private static final List<Track> TRACKS = new ArrayList<Track>();
     private static final Random RNG = new Random();
@@ -43,30 +49,90 @@ public final class MusicPlayer {
 
     public static File userDir() { return new File(FabricLoader.getInstance().getGameDir().toFile(), "poison" + File.separator + "music"); }
 
+    /** Music folders: the launcher's shared library (-Dpoison.music) and this instance's own folder. */
+    public static List<File> userDirs() {
+        List<File> dirs = new ArrayList<File>();
+        String shared = System.getProperty("poison.music");
+        if (shared != null && !shared.isEmpty()) dirs.add(new File(shared));
+        dirs.add(userDir());
+        return dirs;
+    }
+
     public static void scan() {
         TRACKS.clear();
+        List<Track> builtIn = new ArrayList<Track>();
         try {
             InputStream in = MusicPlayer.class.getResourceAsStream("/assets/poison/music/index.txt");
             if (in != null) {
                 byte[] all = readAll(in);
                 for (String line : new String(all, StandardCharsets.UTF_8).split("\n")) {
                     String[] kv = line.trim().split("=", 2);
-                    if (kv.length == 2) TRACKS.add(new Track(kv[1].split("\\|")[0], MusicPlayer.class.getResource("/assets/poison/music/" + kv[0])));
+                    if (kv.length != 2) continue;
+                    String[] td = kv[1].split("\\|");
+                    double dur = td.length > 1 ? Double.parseDouble(td[1].trim()) : 0;
+                    String lrc = "/assets/poison/music/" + kv[0].replaceFirst("\\.[^.]+$", ".lrc");
+                    builtIn.add(new Track(td[0], "POISON FM", MusicPlayer.class.getResource("/assets/poison/music/" + kv[0]), null, dur,
+                        Lyrics.parse(MusicPlayer.class.getResourceAsStream(lrc))));
                 }
             }
         } catch (Exception e) { PoisonLegacy.LOG.warn("music index", e); }
-        File dir = userDir();
-        dir.mkdirs();
-        File[] files = dir.listFiles();
-        if (files != null) {
+        final List<Track> needLyrics = new ArrayList<Track>();
+        java.util.Set<String> seen = new java.util.HashSet<String>();
+        for (File dir : userDirs()) {
+            dir.mkdirs();
+            File[] files = dir.listFiles();
+            if (files == null) continue;
             Arrays.sort(files);
             for (File f : files) {
                 String n = f.getName().toLowerCase();
-                if (n.endsWith(".ogg") || n.endsWith(".wav")) {
-                    try { TRACKS.add(new Track(f.getName().replaceFirst("\\.[^.]+$", ""), f.toURI().toURL())); } catch (Exception ignored) { }
-                }
+                if (!(n.endsWith(".ogg") || n.endsWith(".wav")) || !seen.add(n)) continue;
+                try {
+                    Lyrics.Meta m = Lyrics.meta(f);
+                    Track t = new Track(m.title, m.artist.isEmpty() ? "Local file" : m.artist, f.toURI().toURL(), f, m.duration, Lyrics.load(Lyrics.lrcFor(f)));
+                    TRACKS.add(t);
+                    if (t.lyrics.isEmpty()) needLyrics.add(t);
+                } catch (Exception ignored) { }
             }
         }
+        TRACKS.addAll(builtIn); // your own songs first
+        // songs without a .lrc: look their lyrics up in the background (any language)
+        if (!needLyrics.isEmpty() && Modules.LYRICS_FETCH.get()) {
+            Thread th = new Thread(new Runnable() { public void run() {
+                for (Track t : needLyrics) {
+                    Lyrics.Meta m = Lyrics.meta(t.file);
+                    if (Lyrics.fetch(t.file, m)) t.lyrics = Lyrics.load(Lyrics.lrcFor(t.file));
+                }
+            } }, "POISON-lyrics");
+            th.setDaemon(true);
+            th.start();
+        }
+    }
+
+    // ------------------------------------------------------------------ playback position + lyrics
+    private static Track track() { int i = index; return i >= 0 && i < TRACKS.size() ? TRACKS.get(i) : null; }
+
+    /** Seconds into the current track (what you hear, not what was decoded). */
+    public static double position() {
+        SourceDataLine l = curLine;
+        return l == null ? 0 : Math.max(0, (l.getMicrosecondPosition() - lineStartUs) / 1e6);
+    }
+    public static double duration() { Track t = track(); return t == null ? 0 : t.duration > 0 ? t.duration : wavDuration; }
+    public static String artist() { Track t = track(); return t == null ? "" : t.artist; }
+    public static Lyrics.Line lyric() { return lyricAt(0); }
+
+    /** The current lyric line (offset 0), the next one (1), etc. Null when there is none. */
+    public static Lyrics.Line lyricAt(int offset) {
+        Track t = track();
+        if (t == null || t.lyrics == null || t.lyrics.isEmpty()) return null;
+        List<Lyrics.Line> ls = t.lyrics;
+        double pos = position() + 0.15;
+        int cur = -1;
+        for (int i = 0; i < ls.size() && ls.get(i).time <= pos; i++) cur = i;
+        int k = cur + offset;
+        if (cur < 0 && offset == 0) return null;
+        if (k < 0 || k >= ls.size()) return null;
+        Lyrics.Line l = ls.get(k);
+        return offset == 0 && l.text.isEmpty() ? null : l;
     }
 
     private static byte[] readAll(InputStream in) throws Exception {
@@ -87,7 +153,7 @@ public final class MusicPlayer {
         if (!Modules.MUSIC_PLAYER.on() || TRACKS.isEmpty()) return;
         if (index < 0) { next(); return; }
         paused = !paused;
-        Notifications.push("POISON FM", paused ? "paused" : "playing " + current(), 0xFFFF8A00);
+        Notifications.push("POISON FM", paused ? "paused" : "playing " + current(), gg.poison.legacy.util.Theme.accent());
     }
     public static void next() { change(1); }
     public static void prev() { change(-1); }
@@ -121,7 +187,7 @@ public final class MusicPlayer {
             if (i < 0 || i >= TRACKS.size()) break;
             Track t = TRACKS.get(i);
             if (failures >= 3) { Notifications.push("POISON FM", "stopped after repeated errors", 0xFFFF2E55); break; }
-            Notifications.push("POISON FM", "playing " + t.title, 0xFFFF8A00);
+            Notifications.push("POISON FM", "playing " + t.title, gg.poison.legacy.util.Theme.accent());
             try {
                 playOne(t);
                 failures = 0;
@@ -148,6 +214,7 @@ public final class MusicPlayer {
         if (t.url.getPath().toLowerCase().endsWith(".wav")) {
             AudioInputStream ais = AudioSystem.getAudioInputStream(new BufferedInputStream(t.url.openStream()));
             AudioFormat src = ais.getFormat();
+            wavDuration = ais.getFrameLength() / src.getFrameRate();
             AudioFormat pcm = new AudioFormat(AudioFormat.Encoding.PCM_SIGNED, src.getSampleRate(), 16, src.getChannels(), src.getChannels() * 2, src.getSampleRate(), false);
             final AudioInputStream conv = AudioSystem.getAudioInputStream(pcm, ais);
             final byte[] buf = new byte[8192];
@@ -175,6 +242,8 @@ public final class MusicPlayer {
         SourceDataLine line = (SourceDataLine) AudioSystem.getLine(new DataLine.Info(SourceDataLine.class, fmt));
         line.open(fmt, (int) (fmt.getSampleRate() * fmt.getFrameSize() / 5));
         line.start();
+        lineStartUs = line.getMicrosecondPosition();
+        curLine = line;
         boolean big = fmt.isBigEndian();
         int ch = fmt.getChannels();
         float[] lp = new float[BANDS.length];
@@ -218,6 +287,7 @@ public final class MusicPlayer {
             }
             if (!skip && running) line.drain();
         } finally {
+            curLine = null;
             line.stop(); line.flush(); line.close();
         }
     }
