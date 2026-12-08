@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class WorldRendererMixin {
     /** Custom skybox (overworld only; vanilla sky until the texture is ready). */
     @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
-    private void poison$sky(float tickDelta, int anaglyph, CallbackInfo ci) {
+    private void poison$sky(float tickDelta, CallbackInfo ci) {
         net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
         if (mc.world == null || mc.world.dimension.dimensionType != 0 || !gg.poison.legacy.render.Sky.active()) return;
         gg.poison.legacy.render.Sky.render();
