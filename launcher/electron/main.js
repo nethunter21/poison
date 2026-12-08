@@ -1,9 +1,12 @@
 /* POISON CLIENT — Electron main process. */
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const auth = require('./auth');
 const game = require('./game');
+const library = require('./library');
+const lyrics = require('./lyrics');
+const poisoncfg = require('./poisoncfg');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -12,13 +15,14 @@ let running = null; // { startedAt }
 
 const gameRoot = () => path.join(app.getPath('appData'), '.poison-client');
 const runtimeRoot = () => path.join(gameRoot(), 'runtime');
+const musicDir = () => path.join(gameRoot(), 'music');
 // POISON mod + Fabric API shipped inside the exe (extraResources), or build/mods when run from source
 const bundledModsDir = () => (app.isPackaged ? path.join(process.resourcesPath, 'mods') : path.join(__dirname, '..', 'build', 'mods'));
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1480, height: 900, minWidth: 1100, minHeight: 700,
-    frame: false, backgroundColor: '#07040a', title: 'POISON Client', show: false,
+    width: 1280, height: 800, minWidth: 1000, minHeight: 640,
+    frame: false, backgroundColor: '#0b0d0c', title: 'POISON Client', show: false,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
@@ -53,7 +57,8 @@ ipcMain.handle('poison:launch', async (_e, config) => {
       version: config.profile.version,
       loader: config.profile.loader,
       ram: L.ram, jvm: L.jvm, width: L.width, height: L.height, fullscreen: L.fullscreen, javaPath: L.javaPath,
-      root: gameRoot(), runtimeRoot: runtimeRoot(), bundledModsDir: bundledModsDir(), auth: authorization, config,
+      root: gameRoot(), runtimeRoot: runtimeRoot(), bundledModsDir: bundledModsDir(), auth: authorization,
+      musicDir: musicDir(), server: config.server || null,
     }, (ev, payload) => {
       if (ev === 'progress') send('poison:progress', payload);
       else if (ev === 'log') send('poison:log', payload);
@@ -71,10 +76,39 @@ ipcMain.handle('poison:launch', async (_e, config) => {
   }
 });
 
+/* ---------- in-game config (per version instance) ---------- */
+const poisonDir = (version) => game.instanceDir(gameRoot(), version, 'Fabric');
+ipcMain.handle('poison:config:read', (_e, version) => poisoncfg.read(poisonDir(version)));
+ipcMain.handle('poison:config:write', (_e, version, changes) => poisoncfg.write(poisonDir(version), changes));
+
+/* ---------- music library + automatic lyrics ---------- */
+ipcMain.handle('poison:music:list', () => library.list(musicDir()));
+ipcMain.handle('poison:music:pick', async () => {
+  const r = await dialog.showOpenDialog(win, {
+    title: 'Add songs', properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'Audio', extensions: library.IMPORTABLE.map((e) => e.slice(1)) }],
+  });
+  return r.canceled ? [] : r.filePaths;
+});
+ipcMain.handle('poison:music:add', (_e, files) => library.add(musicDir(), (files || []).filter((f) => typeof f === 'string')));
+ipcMain.handle('poison:music:readFile', (_e, file) => {
+  if (!library.IMPORTABLE.includes(path.extname(file).toLowerCase())) throw new Error('not an audio file');
+  return fs.readFileSync(file);
+});
+ipcMain.handle('poison:music:saveConverted', (_e, original, wav) => library.saveConverted(musicDir(), original, wav));
+ipcMain.handle('poison:music:lyrics', async (_e, file, original) => {
+  try {
+    const meta = lyrics.readTags(original && fs.existsSync(original) ? original : file);
+    return { ok: true, status: await lyrics.fetchFor(file, meta) };
+  } catch (e) { return { ok: false, status: lyrics.status(file), message: e.message }; }
+});
+ipcMain.handle('poison:music:lrc', (_e, file) => { try { return fs.readFileSync(lyrics.lrcPath(file), 'utf8'); } catch { return ''; } });
+ipcMain.handle('poison:music:remove', (_e, file) => { library.remove(musicDir(), file); return library.list(musicDir()); });
+
 /* ---------- misc ---------- */
 ipcMain.handle('poison:openFolder', (_e, which, version, loader) => {
   const inst = version ? game.instanceDir(gameRoot(), version, loader) : gameRoot();
-  const dir = { mods: path.join(inst, 'mods'), screenshots: path.join(inst, 'screenshots'), music: path.join(inst, 'poison', 'music') }[which] || inst;
+  const dir = { mods: path.join(inst, 'mods'), screenshots: path.join(inst, 'screenshots'), music: musicDir() }[which] || inst;
   fs.mkdirSync(dir, { recursive: true });
   return shell.openPath(dir);
 });

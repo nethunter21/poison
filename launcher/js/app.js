@@ -1,491 +1,511 @@
-/* POISON CLIENT — app shell: navigation, home, launch flow, client page, settings */
+/* POISON launcher UI. Plain DOM, no frameworks, nothing animating while idle. */
 (function () {
   'use strict';
-  const P = window.Poison;
-  const U = P.util;
-  const native = window.poisonNative || null; // provided by electron/preload.js when packaged
+  const native = window.poisonNative || null;
+  const SCHEMA = window.POISON_SCHEMA || {};
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtTime = (s) => (s > 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '–');
 
-  /* Launcher-level features (on top of the module registry) — shown in the feature count */
-  P.launcherFeatures = [
-    'Boot splash with hash scramble', 'Animated blockchain-network background', 'Matrix hex-rain background', 'Floating crypto glyphs',
-    'Aurora gradient layer', 'Film grain overlay', 'CRT scanline overlay', 'Glowing cursor follower', 'Cursor particle trail',
-    'Click sparks + ripples', 'Confetti + coin bursts', '3D tilt cards with glare', 'Magnetic launch button', 'Glitch text logos',
-    'Conic neon launch ring', 'Animated sidebar glider', 'Page transitions', 'Beat-reactive UI glow', 'Synthesized UI sound effects',
-    'Toast notifications', '6 theme presets', 'Custom accent colors', 'RGB hue-cycle mode', 'Reduced-motion mode', 'FX quality levels',
-    'Live market ticker (simulated)', 'Play-money $PSN wallet', 'Wallet transaction history', 'Daily airdrop', 'Proof-of-click miner',
-    'Fear & Greed gauge', 'Local block explorer', 'Sparkline coin charts', 'Cosmetics shop', 'On-chain badge achievements',
-    '3D butterfly-knife showcase', '9 knife skins', '8 knife animations', '7 cape designs', 'Wings / halos / auras / pets',
-    'Music player with 6 procedural tracks', 'Load your own audio files', '3-band EQ + presets', '4 visualizer modes', 'Sidebar mini player',
-    'Real-time 3D client preview', 'Shutter-accurate motion blur', 'HDR bloom pipeline', 'Render presets', 'Draggable panel ClickGUI',
-    'Module search', 'Config export / import / clipboard', 'Rebindable menu key', 'Version + loader selector', 'RAM / JVM / resolution settings',
-    'Quick Play queue', 'Patch notes feed', 'Konami easter egg', 'Electron desktop shell',
+  /* ------------------------------------------------------------ state */
+  const OPT_JVM = '-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=40 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:G1HeapRegionSize=16M';
+  const DEFAULT_SERVERS = [
+    { name: 'Hypixel', host: 'mc.hypixel.net' },
+    { name: 'Minemen Club', host: 'minemen.club' },
+    { name: 'CubeCraft', host: 'play.cubecraft.net' },
   ];
-
-  /* ---------------- theme ---------------- */
-  const THEMES = {
-    poison: ['#ff8a00', '#ff2e88'], toxic: ['#7cff00', '#00ffc8'], vapor: ['#a855f7', '#16c8ff'],
-    gold: ['#ffd23f', '#ff8a00'], blood: ['#ff1744', '#ff6a3d'], ice: ['#7dd3fc', '#a5b4fc'],
+  const ACCENTS = { mint: ['#4dffb4', '#1ed98f'], poison: ['#ff8a00', '#ff2e88'], vapor: ['#a855f7', '#16c8ff'], ice: ['#7dd3fc', '#a5b4fc'], gold: ['#ffd23f', '#ff8a00'], blood: ['#ff4d5e', '#ff6a3d'] };
+  const DEFAULTS = {
+    version: '1.21.4', other: '', ram: 3072, jvm: OPT_JVM, javaPath: '', width: 1280, height: 720, fullscreen: false,
+    closeOnLaunch: false, accent: 'mint', ticker: true, servers: DEFAULT_SERVERS, join: '', cfgVersion: '',
   };
-  function applyTheme() {
-    const L = P.state.launcher;
-    const r = document.documentElement.style;
-    r.setProperty('--accent', L.accent);
-    r.setProperty('--accent2', L.accent2);
-    r.setProperty('--accent-rgb', U.hexToRgb(L.accent).join(','));
-    r.setProperty('--accent2-rgb', U.hexToRgb(L.accent2).join(','));
-    document.body.classList.toggle('rgb', !!L.rgb);
-    document.body.classList.toggle('grain-on', !!L.grain);
-    document.body.classList.toggle('scan-on', !!L.scanlines);
-    document.body.classList.toggle('reduced', !!L.reducedMotion);
-    document.body.dataset.quality = L.quality;
+  let S;
+  try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('poison.launcher') || '{}') }; } catch { S = { ...DEFAULTS }; }
+  const save = () => { try { localStorage.setItem('poison.launcher', JSON.stringify(S)); } catch { /* storage off */ } };
+
+  /* ------------------------------------------------------------ toasts */
+  function toast(title, body = '', err = false) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (err ? ' err' : '');
+    t.innerHTML = `<b>${esc(title)}</b>${body ? `<span>${esc(body)}</span>` : ''}`;
+    $('#toasts').append(t);
+    setTimeout(() => t.remove(), err ? 6000 : 3200);
   }
 
-  /* ---------------- navigation ---------------- */
+  /* ------------------------------------------------------------ chrome */
+  $$('[data-win]').forEach((b) => b.addEventListener('click', () => native && native.window(b.dataset.win)));
   function go(page) {
-    U.$$('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.page === page));
-    U.$$('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + page));
-    moveGlider();
-    P.world.setActive(page === 'client');
-    P.showcase.setActive(page === 'locker');
-    if (page === 'client') P.world.init(U.$('#preview')), P.hud.build(U.$('#preview')), P.world.setActive(true);
-    if (page === 'locker') P.showcase.init(U.$('#showcase')), P.showcase.setActive(true);
-    P.emit('page', page);
-    P.sfx('click');
+    $$('.nav').forEach((n) => n.classList.toggle('active', n.dataset.page === page));
+    $$('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + page));
+    if (page === 'client') renderClient();
+    if (page === 'music') loadSongs();
   }
-  function moveGlider() {
-    const a = U.$('.nav-item.active'), gl = U.$('.nav-glider');
-    if (!a || !gl) return;
-    gl.style.transform = `translateY(${a.offsetTop}px)`;
-    gl.style.height = a.offsetHeight + 'px';
+  $$('.nav').forEach((n) => n.addEventListener('click', () => go(n.dataset.page)));
+
+  function applyLook() {
+    const [a, b] = ACCENTS[S.accent] || ACCENTS.mint;
+    const r = document.documentElement.style;
+    r.setProperty('--accent', a);
+    r.setProperty('--accent2', b);
+    r.setProperty('--accent-rgb', [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)).join(','));
+    document.body.classList.toggle('no-ticker', !S.ticker);
   }
 
-  /* ---------------- home ---------------- */
+  // simulated prices (for fun), built once; CSS scrolls it on the GPU
+  function buildTicker() {
+    const coins = [['BTC', 97000], ['ETH', 3500], ['SOL', 190], ['DOGE', 0.38], ['XMR', 185], ['PSN', 4.2], ['EMERALD', 13.4]];
+    const items = coins.map(([s, p]) => {
+      const ch = (Math.random() * 8 - 3).toFixed(2), price = p * (1 + ch / 100);
+      return `<span>${s} <b>$${price < 1 ? price.toFixed(4) : price.toLocaleString('en-US', { maximumFractionDigits: 2 })}</b> <i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch)}%</i></span>`;
+    }).join('') + '<span>SIMULATED · NOT FINANCIAL ADVICE · GG</span>';
+    $('#ticker').innerHTML = items + items;
+  }
+
+  /* ------------------------------------------------------------ play */
   const NEWS = [
-    ['NEW', 'POISON in-game client for 1.8.9 (Legacy Fabric) and 1.21.4 (Fabric)'],
-    ['FX', 'Glow themes, jump circles, china hat, trails, aura, hit sparks, kill effects, neon block outline'],
-    ['NEW', '1.8.9: 1.7 animations with 6 block-hit styles, custom crosshair, screen glow'],
-    ['NEW', 'Sign in with Microsoft; Java + game files download automatically'],
-    ['NEW', 'Butterfly knife replaces swords, with 8 animations and 9 skins'],
-    ['NEW', 'Shutter-accurate motion blur, up to 32 sub-frames'],
-    ['NEW', 'In-game music player with live-synthesized tracks'],
-    ['FX', 'HDR bloom, chromatic aberration, filmic tonemap, letterbox'],
-    ['FX', 'Self, hand and item chams. Your own model only, 100% legit'],
-    ['CRYPTO', 'Daily $PSN airdrop and proof-of-click miner (play-money)'],
+    'Brand-new launcher: lighter, faster, real in-game settings',
+    'Music: drop any song, lyrics are found automatically in any language',
+    'Max FPS / Balanced / Ultra presets for every version',
+    'Cleaner glow on 1.8.9, custom skyboxes and world particles',
+    '1.7.10 support',
   ];
-  function renderHome() {
-    U.$('#news').innerHTML = NEWS.map(([t, s]) => `<li><em class="tag-${t.toLowerCase()}">${t}</em>${s}</li>`).join('');
-    const name = U.$('#profileName');
-    name.value = P.state.profile.name;
-    name.addEventListener('input', () => { P.state.profile.name = name.value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'Player'; P.save(); P.emit('module', { id: 'nametag' }); });
-    const vs = U.$('#versionSelect'), ls = U.$('#loaderSelect');
-    vs.value = P.state.profile.version; ls.value = P.state.profile.loader;
-    vs.addEventListener('change', () => { P.state.profile.version = vs.value; P.save(); updateLaunchSub(); P.emit('module', { id: 'watermark' }); });
-    ls.addEventListener('change', () => { P.state.profile.loader = ls.value; P.save(); });
-    U.$('#launchBtn').addEventListener('click', launch);
-    U.$('#loClose').addEventListener('click', () => U.$('#launchOverlay').classList.remove('open'));
-    if (!['Fabric', 'Vanilla'].includes(P.state.profile.loader)) { P.state.profile.loader = 'Fabric'; P.save(); }
-    ls.value = P.state.profile.loader;
-    if (native && native.accounts) setupAccounts();
-    else U.$$('.native-only').forEach((el) => (el.hidden = true));
-    U.$$('.qp').forEach((b) => b.addEventListener('click', () => { P.toast(`Queued: ${b.dataset.qp}`, 'Joins on launch · play.poison.gg', 'on', '⚡'); P.chain('QUEUE ' + b.dataset.qp); }));
-    renderBadges();
-    P.on('achievement', renderBadges);
-    updateStats();
-    P.on('module', updateStats);
-    updateLaunchSub();
-  }
-  function updateLaunchSub() {
-    const fx = P.moduleDefs.filter((m) => P.isOn(m.id)).length;
-    const needsLogin = U.$('#launchBtn').classList.contains('needs-login');
-    U.$('#launchSub').textContent = needsLogin ? 'sign in with Microsoft first' : `${P.state.profile.version} · ${(P.state.launcher.ram / 1024).toFixed(1)} GB · ${fx} modules`;
-  }
-  function updateStats() {
-    const on = P.moduleDefs.filter((m) => P.isOn(m.id)).length;
-    U.$('#statMods').textContent = on;
-    U.$('#navModCount').textContent = P.moduleDefs.length;
-    U.$('#statBadges').textContent = Object.keys(P.state.achievements).length;
-    U.$('#statLaunches').textContent = P.state.stats.launches;
-    updateLaunchSub();
-  }
-  function renderBadges() {
-    const host = U.$('#badges');
-    host.innerHTML = P.achievementsList.map((a) => {
-      const got = P.state.achievements[a.id];
-      return `<div class="badge ${got ? 'got' : ''}" title="${a.desc} · +${a.reward} $PSN"><i>${got ? a.icon : '🔒'}</i><span>${a.name}</span></div>`;
-    }).join('');
-    U.$('#badgeProgress').textContent = `${Object.keys(P.state.achievements).length}/${P.achievementsList.length}`;
-    updateStats();
+  let poisonVersions = Object.keys(SCHEMA);
+  let account = { active: null, accounts: [] };
+
+  const currentVersion = () => S.other || S.version;
+  const isPoison = (v) => poisonVersions.includes(v);
+  const loaderFor = (v) => (isPoison(v) ? 'Fabric' : 'Vanilla');
+
+  function renderVersions() {
+    const desc = { '1.21.4': 'Latest · Fabric', '1.8.9': 'PvP classic · Legacy Fabric', '1.7.10': 'Old-school · Legacy Fabric' };
+    const order = ['1.21.4', '1.8.9', '1.7.10'].filter(isPoison).concat(poisonVersions.filter((v) => !['1.21.4', '1.8.9', '1.7.10'].includes(v)));
+    $('#versions').innerHTML = order.map((v) => `<button type="button" class="ver ${!S.other && S.version === v ? 'active' : ''}" data-v="${v}">
+      <em>POISON</em><b>${v}</b><small>${desc[v] || 'Fabric'}</small></button>`).join('');
+    $$('.ver').forEach((b) => b.addEventListener('click', () => { S.version = b.dataset.v; S.other = ''; $('#otherVer').value = ''; save(); renderVersions(); updateLaunch(); }));
   }
 
-  /* ---------------- accounts (desktop app) ---------------- */
-  let acct = { active: null, accounts: [] };
-  let pausedForGame = false;
-  function drawSkinFace(url) {
-    const cv = U.$('#skinFace'), g = cv.getContext('2d');
-    U.$('#avatar').classList.toggle('has-skin', !!url);
+  function renderServers() {
+    const sel = $('#joinSel');
+    sel.innerHTML = `<option value="">Don't join, open the menu</option>` + S.servers.map((s, i) => `<option value="${i}">${esc(s.name)} · ${esc(s.host)}</option>`).join('');
+    sel.value = S.join;
+    $('#servers').innerHTML = S.servers.map((s, i) => `<div class="srv">
+        <div class="srv-meta"><b>${esc(s.name)}</b><span>${esc(s.host)}</span></div>
+        <button type="button" class="btn sm" data-play="${i}">Play</button>
+        <button type="button" class="x" data-del="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="muted small">No servers yet.</p>';
+    $$('[data-play]').forEach((b) => b.addEventListener('click', () => launch(S.servers[+b.dataset.play])));
+    $$('[data-del]').forEach((b) => b.addEventListener('click', () => { S.servers.splice(+b.dataset.del, 1); S.join = ''; save(); renderServers(); }));
+  }
+  $('#joinSel').addEventListener('change', (e) => { S.join = e.target.value; save(); });
+  $('#srvAddBtn').addEventListener('click', () => { $('#srvAdd').hidden = !$('#srvAdd').hidden; $('#srvName').focus(); });
+  $('#srvSave').addEventListener('click', () => {
+    const name = $('#srvName').value.trim(), host = $('#srvHost').value.trim().replace(/\s/g, '');
+    if (!host) return;
+    S.servers.push({ name: name || host, host });
+    save(); renderServers();
+    $('#srvName').value = $('#srvHost').value = ''; $('#srvAdd').hidden = true;
+  });
+
+  function updateLaunch() {
+    const v = currentVersion();
+    const busy = $('#launchBtn').classList.contains('busy');
+    if (busy) return;
+    $('#launchSub').textContent = !native ? 'desktop app only' : !account.active ? 'sign in first' : `${v} · ${isPoison(v) ? 'POISON' : 'Vanilla'} · ${(S.ram / 1024).toFixed(1)} GB`;
+  }
+
+  function drawFace(url) {
+    const c = $('#face'), g = c.getContext('2d');
     g.clearRect(0, 0, 8, 8);
-    if (!url) return;
+    if (!url) { g.fillStyle = '#1a1f1d'; g.fillRect(0, 0, 8, 8); return; }
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => { g.imageSmoothingEnabled = false; g.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8); g.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8); };
     img.src = url.replace(/^http:/, 'https:');
   }
-  function renderAccount(view) {
-    acct = view || acct;
-    const cur = acct.accounts.find((a) => a.uuid === acct.active);
-    U.$('#accountName').textContent = cur ? cur.name : 'Not signed in';
-    U.$('#accountLabel').textContent = cur ? 'Microsoft account' : 'Sign in to play';
-    U.$('#msLogin').hidden = !!cur;
-    U.$('#msAdd').hidden = !cur;
-    U.$('#msLogout').hidden = !cur;
-    const sel = U.$('#accountSelect');
-    sel.hidden = acct.accounts.length < 2;
-    sel.innerHTML = acct.accounts.map((a) => `<option value="${a.uuid}" ${a.uuid === acct.active ? 'selected' : ''}>${a.name}</option>`).join('');
-    drawSkinFace(cur && cur.skin);
-    if (cur) { P.state.profile.name = cur.name; P.save(); P.emit('module', { id: 'nametag' }); }
-    U.$('#launchBtn').classList.toggle('needs-login', !cur);
-    updateLaunchSub();
+  function renderAccount(a) {
+    if (a && a.accounts) account = a;
+    const cur = account.accounts.find((x) => x.uuid === account.active);
+    $('#accName').textContent = cur ? cur.name : 'Not signed in';
+    $('#msLogin').hidden = !!cur;
+    $('#msAdd').hidden = !cur;
+    $('#msLogout').hidden = !cur;
+    const sel = $('#accSelect');
+    sel.hidden = account.accounts.length < 2;
+    sel.innerHTML = account.accounts.map((x) => `<option value="${x.uuid}" ${x.uuid === account.active ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+    drawFace(cur && cur.skin);
+    updateLaunch();
   }
-  async function doLogin() {
-    const btns = [U.$('#msLogin'), U.$('#msAdd')];
-    btns.forEach((b) => (b.disabled = true));
+  async function login() {
+    $('#msLogin').disabled = $('#msAdd').disabled = true;
     const res = await native.login();
-    btns.forEach((b) => (b.disabled = false));
+    $('#msLogin').disabled = $('#msAdd').disabled = false;
     renderAccount(res);
-    if (res.ok) {
-      const cur = res.accounts.find((a) => a.uuid === res.active);
-      P.toast('Signed in', `Welcome, ${cur.name}`, 'on', '✔');
-      P.chain('LOGIN ' + cur.name);
-    } else if (!/closed/i.test(res.message)) P.toast('Sign-in failed', res.message, 'error', '!');
+    if (res.ok) toast('Signed in', `Welcome, ${res.accounts.find((x) => x.uuid === res.active).name}`);
+    else if (!/closed/i.test(res.message || '')) toast('Sign-in failed', res.message, true);
   }
-  async function setupAccounts() {
-    U.$('#profileName').hidden = true;
-    U.$('#accountRow').hidden = false;
-    U.$('#msLogin').addEventListener('click', doLogin);
-    U.$('#msAdd').addEventListener('click', doLogin);
-    U.$('#msLogout').addEventListener('click', async () => { renderAccount(await native.logout(acct.active)); P.toast('Signed out', '', 'off', '○'); });
-    U.$('#accountSelect').addEventListener('change', async (e) => renderAccount(await native.selectAccount(e.target.value)));
-    renderAccount(await native.accounts());
-    // real version list from Mojang
-    const vr = await native.versions();
-    const vs = U.$('#versionSelect');
-    if (vr.ok) {
-      const want = P.state.profile.version;
-      vs.innerHTML = vr.versions.map((v) => `<option>${v}</option>`).join('');
-      vs.value = vr.versions.includes(want) ? want : vr.latest.release;
-      P.state.profile.version = vs.value;
-      P.save();
-      updateLaunchSub();
-    } else P.toast('Offline', 'Could not load the version list from Mojang. Check your connection.', 'error', '!');
-    const info = await native.info();
-    U.$('#gameDirLine').textContent = 'Game folder: ' + info.gameDir + ' (each version + loader gets its own instance folder for mods, config and saves)';
-    // POISON in-game badge: the bundled mod targets one game version with Fabric
-    const badge = U.$('#poisonBadge');
-    const supported = Array.isArray(info.poisonFor) ? info.poisonFor : info.poisonFor ? [info.poisonFor] : [];
-    const syncBadge = () => {
-      if (!supported.length) { badge.hidden = true; return; }
-      const on = supported.includes(P.state.profile.version) && U.$('#loaderSelect').value === 'Fabric';
-      badge.hidden = false;
-      badge.classList.toggle('on', on);
-      badge.innerHTML = on
-        ? `<i>☠</i> POISON in-game client <b>ON</b> (${P.state.profile.version}): menu, glow HUD, effects, knife, chams, music`
-        : `<i>○</i> POISON in-game needs <b>${supported.join(' or ')} + Fabric</b>: ` +
-          supported.map((v) => `<button type="button" class="link-btn" data-switch="${v}">switch to ${v}</button>`).join(' ');
-      U.$$('[data-switch]', badge).forEach((sw) => sw.addEventListener('click', () => {
-        const v = sw.dataset.switch;
-        if (![...vs.options].some((o) => o.value === v)) vs.insertAdjacentHTML('afterbegin', `<option>${v}</option>`);
-        vs.value = v; U.$('#loaderSelect').value = 'Fabric';
-        P.state.profile.version = v; P.state.profile.loader = 'Fabric'; P.save(); updateLaunchSub(); syncBadge(); P.sfx('on');
-      }));
-    };
-    vs.addEventListener('change', syncBadge);
-    U.$('#loaderSelect').addEventListener('change', syncBadge);
-    syncBadge();
-    U.$$('[data-folder]').forEach((b) => b.addEventListener('click', () => native.openFolder(b.dataset.folder, P.state.profile.version, U.$('#loaderSelect').value)));
-    native.onExit(({ code }) => {
-      P.toast('Minecraft closed', code ? `Exit code ${code}. Open the game folder, then logs, for details.` : 'See you next session', code ? 'error' : 'off', code ? '!' : '☠');
-      if (pausedForGame && P.music) { P.music.resume(); pausedForGame = false; }
+
+  const STAGES = { auth: [0, 3], meta: [3, 5], java: [5, 30], assets: [30, 70], fabric: [70, 73], 'classes-custom': [73, 77], classes: [77, 88], natives: [88, 92], 'assets-copy': [92, 97], running: [100, 100] };
+  async function launch(server) {
+    const btn = $('#launchBtn');
+    if (btn.classList.contains('busy')) return;
+    if (!native) { toast('Desktop app only', 'Open POISON Client to play.', true); return; }
+    if (!account.active) { toast('Sign in first', 'Use "Sign in" with your Microsoft account.', true); return; }
+    const v = currentVersion();
+    if (!server && S.join !== '' && S.servers[+S.join]) server = S.servers[+S.join];
+    let host = null, port = 25565;
+    if (server) { const m = /^\[?([^\]]+?)\]?(?::(\d+))?$/.exec(server.host); host = m[1]; port = +(m[2] || 25565); }
+    go('play');
+    btn.classList.add('busy');
+    $('#launchSub').textContent = 'starting…';
+    $('#progress').hidden = false;
+    $('#progErr').hidden = true;
+    const set = (pct, text) => { $('#progFill').style.width = pct + '%'; $('#progPct').textContent = Math.round(pct) + '%'; if (text) $('#progText').textContent = text; };
+    set(0, 'Preparing…');
+    const off = native.onProgress((p) => {
+      const [a, b] = STAGES[p.stage] || [90, 99];
+      set(a + (b - a) * (p.total ? Math.min(1, p.done / p.total) : 0), p.total > 1 ? `${p.text} (${p.done}/${p.total})` : p.text);
+    });
+    let res;
+    try {
+      res = await native.launch({
+        profile: { version: v, loader: loaderFor(v) },
+        launcher: { ram: S.ram, jvm: S.jvm, javaPath: S.javaPath || 'auto', width: S.width, height: S.height, fullscreen: S.fullscreen, closeOnLaunch: S.closeOnLaunch },
+        server: host ? { host, port } : null,
+      });
+    } catch (e) { res = { ok: false, message: String((e && e.message) || e) }; }
+    off();
+    if (res && res.ok) {
+      set(100, 'Minecraft is running');
+      if (audio && !audio.paused) audio.pause();
+      setTimeout(() => { $('#progress').hidden = true; }, 2500);
+      $('#launchSub').textContent = 'running';
+    } else {
+      set(0, 'Launch failed');
+      $('#progErr').textContent = (res && res.message) || 'Unknown error';
+      $('#progErr').hidden = false;
+      btn.classList.remove('busy');
+      updateLaunch();
+    }
+  }
+  $('#launchBtn').addEventListener('click', () => launch());
+
+  /* ------------------------------------------------------------ client config */
+  const CATS = { render: 'Render', fx: 'Effects', anim: 'Animations', camera: 'Camera', hud: 'HUD', music: 'Music', crypto: 'Crypto', util: 'Utility', world: 'World', perf: 'Performance' };
+  let cfg = { modules: {} }, cfgCat = 'all', openMods = new Set(), pendingWrite = {}, writeTimer = 0;
+  const cfgVersion = () => (isPoison(S.cfgVersion) ? S.cfgVersion : isPoison(S.version) ? S.version : poisonVersions[0]);
+
+  function valueOf(mod, s) {
+    const c = cfg.modules[mod.id];
+    return c && c.s && c.s[s.id] !== undefined ? c.s[s.id] : s.def;
+  }
+  const isOn = (mod) => { const c = cfg.modules[mod.id]; return c && c.on !== undefined ? c.on : mod.on; };
+
+  function queue(id, patch) {
+    const cur = cfg.modules[id] || (cfg.modules[id] = { s: {} });
+    const p = pendingWrite[id] || (pendingWrite[id] = {});
+    if (patch.on !== undefined) { cur.on = p.on = patch.on; }
+    if (patch.s) { cur.s = { ...(cur.s || {}), ...patch.s }; p.s = { ...(p.s || {}), ...patch.s }; }
+    clearTimeout(writeTimer);
+    const ver = cfgVersion();
+    writeTimer = setTimeout(async () => {
+      const changes = pendingWrite; pendingWrite = {};
+      if (native && native.writeConfig) await native.writeConfig(ver, changes);
+      $('#cfgNote').textContent = 'Saved. Applies the next time you start ' + ver + '.';
+    }, 250);
+  }
+
+  async function renderClient() {
+    const ver = cfgVersion();
+    $('#cfgVersions').innerHTML = poisonVersions.map((v) => `<button type="button" class="${v === ver ? 'active' : ''}" data-cv="${v}">${v}</button>`).join('');
+    $$('[data-cv]').forEach((b) => b.addEventListener('click', () => { S.cfgVersion = b.dataset.cv; save(); renderClient(); }));
+    cfg = native && native.readConfig ? await native.readConfig(ver) : { modules: {} };
+    $('#cfgNote').textContent = cfg.pending ? 'You have changes waiting. They apply the next time you start ' + ver + '.' : cfg.played ? 'Showing your current in-game settings. Changes apply on the next start.' : 'Defaults. Changes apply on the first start.';
+    const mods = SCHEMA[ver] || [];
+    const cats = [...new Set(mods.map((m) => m.cat))];
+    if (cfgCat !== 'all' && !cats.includes(cfgCat)) cfgCat = 'all';
+    $('#cats').innerHTML = [['all', 'All']].concat(cats.map((c) => [c, CATS[c] || c])).map(([c, n]) => `<button type="button" class="chip ${c === cfgCat ? 'active' : ''}" data-cat="${c}">${n}</button>`).join('');
+    $$('[data-cat]').forEach((b) => b.addEventListener('click', () => { cfgCat = b.dataset.cat; renderClient(); }));
+    renderMods();
+  }
+
+  function keyName(k) {
+    if (k < 0) return '';
+    if (k >= 65 && k <= 90) return String.fromCharCode(k);
+    if (k >= 48 && k <= 57) return String(k - 48);
+    return { 344: 'RShift', 340: 'LShift', 341: 'LCtrl', 342: 'LAlt', 258: 'Tab', 32: 'Space', 91: '[', 93: ']', 92: '\\' }[k] || '#' + k;
+  }
+
+  function renderMods() {
+    const ver = cfgVersion(), q = $('#modSearch').value.trim().toLowerCase();
+    const mods = (SCHEMA[ver] || []).filter((m) => (cfgCat === 'all' || m.cat === cfgCat) && (!q || (m.name + ' ' + m.desc).toLowerCase().includes(q)));
+    $('#mods').innerHTML = mods.map((m) => {
+      const c = cfg.modules[m.id];
+      const key = c && c.key !== undefined ? c.key : m.key;
+      return `<div class="mod ${isOn(m) ? 'on' : ''}" data-mod="${m.id}">
+        <div class="mod-h"><div class="meta"><b>${esc(m.name)}</b>${key >= 0 && ver === '1.21.4' ? `<span class="key">${keyName(key)}</span>` : ''}<p>${esc(m.desc)}</p></div>
+        <button type="button" class="switch ${isOn(m) ? 'on' : ''}" aria-label="Toggle ${esc(m.name)}"></button></div>
+        ${m.settings.length && openMods.has(m.id) ? `<div class="mod-s">${m.settings.map((s) => settingHtml(m, s)).join('')}</div>` : ''}
+      </div>`;
+    }).join('') || '<p class="muted">Nothing matches.</p>';
+    $$('.mod').forEach((el) => {
+      const m = (SCHEMA[ver] || []).find((x) => x.id === el.dataset.mod);
+      $('.switch', el).addEventListener('click', (e) => { e.stopPropagation(); queue(m.id, { on: !isOn(m) }); renderMods(); });
+      $('.mod-h', el).addEventListener('click', () => { if (!m.settings.length) return; openMods.has(m.id) ? openMods.delete(m.id) : openMods.add(m.id); renderMods(); });
+      $$('[data-s]', el).forEach((inp) => {
+        const s = m.settings.find((x) => x.id === inp.dataset.s);
+        if (s.type === 'mode') $$('button', inp).forEach((b) => b.addEventListener('click', () => { queue(m.id, { s: { [s.id]: b.dataset.o } }); renderMods(); }));
+        else if (s.type === 'bool') inp.addEventListener('click', () => { queue(m.id, { s: { [s.id]: !valueOf(m, s) } }); renderMods(); });
+        else if (s.type === 'num') {
+          inp.addEventListener('input', () => { $('.num', inp.parentElement).textContent = fmtNum(+inp.value, s); });
+          inp.addEventListener('change', () => queue(m.id, { s: { [s.id]: +inp.value } }));
+        } else if (s.type === 'color') inp.addEventListener('change', () => queue(m.id, { s: { [s.id]: inp.value } }));
+      });
     });
   }
+  const fmtNum = (v, s) => (s.step >= 1 ? Math.round(v) : v.toFixed(2)) + (s.unit || '');
+  function settingHtml(m, s) {
+    const v = valueOf(m, s);
+    let ctl;
+    if (s.type === 'mode') ctl = `<div class="opts" data-s="${s.id}">${s.options.map((o) => `<button type="button" class="${o === v ? 'active' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    else if (s.type === 'bool') ctl = `<button type="button" class="switch ${v ? 'on' : ''}" data-s="${s.id}"></button>`;
+    else if (s.type === 'num') ctl = `<input type="range" data-s="${s.id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}" /><span class="num">${fmtNum(+v, s)}</span>`;
+    else ctl = `<input type="color" data-s="${s.id}" value="${esc(v)}" />`;
+    return `<div class="set"><label>${esc(s.name)}</label>${ctl}</div>`;
+  }
+  $('#modSearch').addEventListener('input', renderMods);
 
-  /* ---------------- launch sequence ---------------- */
-  function setPct(pct) {
-    U.$('#loPct').textContent = Math.round(pct) + '%';
-    U.$('.lo-ring').style.setProperty('--p', pct);
-  }
-  function overlayReset() {
-    U.$('#loLog').innerHTML = '';
-    U.$('#loError').hidden = true;
-    U.$('#loClose').hidden = true;
-    U.$('#loStep').textContent = 'initializing';
-    setPct(0);
-  }
-  function logLine(text, mark = '✔') {
-    const log = U.$('#loLog');
-    log.insertAdjacentHTML('afterbegin', `<div><span>${mark}</span>${String(text).replace(/</g, '&lt;').slice(0, 160)}</div>`);
-    while (log.childElementCount > 40) log.removeChild(log.lastChild);
-  }
-  function launchFx() {
-    P.sfx('launch');
-    const r = U.$('#launchBtn').getBoundingClientRect();
-    P.fx.confetti(r.left + r.width / 2, r.top + r.height / 2, 60);
-    P.state.stats.launches++;
-    P.save();
-    updateStats();
-    P.unlock('first_launch');
-    P.chain('LAUNCH ' + P.state.profile.version);
-  }
-  // overall progress: each stage maps into a slice of one bar
-  const STAGE_RANGE = { auth: [0, 3], meta: [3, 5], java: [5, 30], assets: [30, 70], fabric: [70, 72], 'classes-custom': [72, 76], classes: [76, 88], natives: [88, 92], 'assets-copy': [92, 96], running: [100, 100] };
-  async function launch() {
-    const ov = U.$('#launchOverlay');
-    if (ov.classList.contains('open')) return;
-    if (native && native.launch) {
-      if (!acct.active) { P.toast('Sign in first', 'Click "Sign in with Microsoft" next to the Launch button.', 'error', '!'); P.sfx('error'); return; }
-      overlayReset();
-      ov.classList.add('open');
-      launchFx();
-      let lastText = '';
-      const offProgress = native.onProgress((p) => {
-        const [a, b] = STAGE_RANGE[p.stage] || [90, 99];
-        const frac = p.total ? Math.min(1, p.done / p.total) : 0;
-        setPct(a + (b - a) * frac);
-        if (p.text !== lastText) { logLine(p.text); lastText = p.text; }
-        const label = p.total > 1 ? `${p.text} (${p.done}/${p.total})` : p.text;
-        U.$('#loStep').textContent = label;
-        U.$('#loHash').textContent = U.hash(label);
-      });
-      const offLog = native.onLog((line) => { if (/\b(error|exception)\b/i.test(line)) logLine(line, '!'); });
-      let res;
-      try { res = await native.launch(exportConfig()); } catch (e) { res = { ok: false, message: String(e && e.message || e) }; }
-      offProgress();
-      offLog();
-      if (res && res.ok) {
-        setPct(100);
-        U.$('#loStep').textContent = 'Minecraft is running. Have fun!';
-        if (P.music && P.music.playing && P.isOn('autopause')) { P.music.pause(); pausedForGame = true; }
-        setTimeout(() => ov.classList.remove('open'), 1400);
-      } else {
-        U.$('#loStep').textContent = 'Launch failed';
-        const err = U.$('#loError');
-        err.textContent = (res && res.message) || 'Unknown error';
-        err.hidden = false;
-        U.$('#loClose').hidden = false;
-        P.sfx('error');
-      }
-      return;
-    }
-    // ---- browser demo mode (no desktop app): animated sequence only ----
-    overlayReset();
-    ov.classList.add('open');
-    launchFx();
-    const steps = ['resolving version manifest', `downloading ${P.state.profile.version} client jar`, 'verifying asset hashes (sha1)', 'extracting natives', 'starting JVM'];
-    let i = 0;
-    const iv = setInterval(() => {
-      setPct(((i + 1) / steps.length) * 100);
-      U.$('#loStep').textContent = steps[i];
-      U.$('#loHash').textContent = U.hash(steps[i] + Date.now());
-      logLine(steps[i]);
-      if (++i >= steps.length) {
-        clearInterval(iv);
-        P.toast('Demo mode', 'Run the POISON desktop app to sign in and launch the real game.', 'gold', '🚀');
-        setTimeout(() => ov.classList.remove('open'), 900);
-      }
-    }, 300);
-  }
-
-  /* ---------------- client page ---------------- */
+  // presets touch only modules that exist in the selected version
+  const HEAVY = ['motionblur', 'screenglow', 'trail', 'aura', 'chinahat', 'itemglow', 'selfchams', 'itemchams', 'beatsync', 'tickerhud', 'arraylist', 'particles'];
   const PRESETS = {
-    cinematic: { motionblur: { on: true, s: { mode: 'cinematic', samples: 16, shutter: 300 } }, bloom: { on: true, s: { strength: 0.9, threshold: 0.8 } }, letterbox: { on: true }, grain: { on: true, s: { amount: 0.06 } }, chroma: { on: true, s: { amount: 0.5 } }, vignette: { on: true, s: { amount: 0.7 } }, grade: { on: true, s: { sat: 1.1, contrast: 1.12, warmth: 0.2 } }, autopilot: { on: true } },
-    neon: { motionblur: { on: true, s: { mode: 'hybrid', samples: 10, shutter: 270, trail: 0.6 } }, bloom: { on: true, s: { strength: 1.6, threshold: 0.6, radius: 2 } }, chroma: { on: true, s: { amount: 1.6 } }, letterbox: { on: false }, grade: { on: true, s: { sat: 1.5, contrast: 1.15 } }, sky: { on: true, s: { preset: 'synthwave' } }, scanlines: { on: true, s: { amount: 0.12 } } },
-    comp: { motionblur: { on: false }, bloom: { on: true, s: { strength: 0.5 } }, chroma: { on: false }, letterbox: { on: false }, grain: { on: false }, vignette: { on: false }, scanlines: { on: false }, weather: { on: false }, grade: { on: true, s: { sat: 1.05, contrast: 1.0, warmth: 0 } } },
-    vapor: { sky: { on: true, s: { preset: 'void' } }, motionblur: { on: true, s: { mode: 'frameblend', trail: 0.75 } }, bloom: { on: true, s: { strength: 1.2, threshold: 0.65 } }, grade: { on: true, s: { sat: 1.3, warmth: -0.4 } }, weather: { on: true, s: { type: 'snow' } }, letterbox: { on: false } },
+    fps: { off: HEAVY, on: [], quality: 'low', sky: 'off' },
+    balanced: { off: ['aura', 'beatsync', 'tickerhud'], on: ['screenglow', 'trail', 'itemglow', 'selfchams', 'particles'], quality: 'medium', sky: null },
+    ultra: { off: [], on: HEAVY.concat(['jumpcircles', 'hitfx', 'killfx']), quality: 'ultra', sky: null },
   };
-  function applyPreset(name) {
-    const p = PRESETS[name];
-    for (const [id, v] of Object.entries(p)) {
-      if (v.s) for (const [k, val] of Object.entries(v.s)) P.setModSetting(id, k, val);
-      if (v.on !== undefined) P.setMod(id, v.on, true);
+  $$('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+    const p = PRESETS[b.dataset.preset], mods = SCHEMA[cfgVersion()] || [];
+    for (const m of mods) {
+      if (p.off.includes(m.id)) queue(m.id, { on: false });
+      if (p.on.includes(m.id)) queue(m.id, { on: true });
+      for (const s of m.settings) if (s.id === 'quality' && s.options && s.options.includes(p.quality)) queue(m.id, { s: { quality: p.quality } });
+      if (m.id === 'skybox' && p.sky === 'off') queue(m.id, { on: false });
     }
-    U.$$('[data-preset]').forEach((b) => b.classList.toggle('active', b.dataset.preset === name));
-    P.toast('Render preset: ' + U.$(`[data-preset="${name}"]`).textContent.trim(), '', 'on', '🎬');
-    renderLabPanels();
-  }
-  function renderLabPanels() {
-    const mb = U.$('#mbSettings'), fx = U.$('#fxSettings');
-    mb.innerHTML = ''; fx.innerHTML = '';
-    const toggleRow = (id) => {
-      const d = P.defsById[id];
-      const row = U.el('div', { class: 'set-row inline lab-toggle' }, [U.el('label', { text: d.name })]);
-      const sw = U.el('button', { type: 'button', class: 'switch' + (P.isOn(id) ? ' on' : '') });
-      sw.addEventListener('click', () => { const on = !P.isOn(id); P.setMod(id, on); sw.classList.toggle('on', on); });
-      row.append(sw);
-      return row;
-    };
-    mb.append(toggleRow('motionblur'));
-    P.defsById.motionblur.settings.forEach((s) => mb.append(P.settingWidget(P.defsById.motionblur, s)));
-    ['bloom', 'chroma', 'letterbox', 'grain', 'vignette', 'tonemap', 'grade', 'sharpen', 'scanlines', 'weather', 'sky', 'handchams', 'itemchams'].forEach((id) => {
-      const d = P.defsById[id];
-      const box = U.el('div', { class: 'lab-mod' });
-      box.append(toggleRow(id));
-      d.settings.slice(0, 2).forEach((s) => box.append(P.settingWidget(d, s)));
-      fx.append(box);
-    });
-  }
-  function renderClient() {
-    U.$$('[data-preset]').forEach((b) => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
-    U.$('#btnFlip').addEventListener('click', () => P.world.flip());
-    U.$('#btnInspect').addEventListener('click', () => P.world.inspect());
-    U.$('#btnF5').addEventListener('click', () => P.world.toggleF5());
-    const pilot = U.$('#btnPilot');
-    const syncPilot = () => pilot.classList.toggle('active', P.isOn('autopilot'));
-    pilot.addEventListener('click', () => { P.setMod('autopilot', !P.isOn('autopilot')); syncPilot(); });
-    P.on('module', (e) => e.id === 'autopilot' && syncPilot());
-    syncPilot();
-    U.$('#btnGui').addEventListener('click', () => P.clickgui.toggle());
-    renderLabPanels();
-  }
+    $$('[data-preset]').forEach((x) => x.classList.toggle('active', x === b));
+    renderMods();
+    toast('Preset applied', `${b.querySelector('b').textContent} for ${cfgVersion()}`);
+  }));
 
-  /* ---------------- settings ---------------- */
-  function exportConfig() {
-    return { client: 'POISON', build: 'b1.4.2', exported: new Date().toISOString(), profile: P.state.profile, launcher: P.state.launcher, modules: Object.fromEntries(P.moduleDefs.map((m) => [m.id, P.mod(m.id)])), equipped: P.state.equipped };
+  /* ------------------------------------------------------------ music */
+  let songs = [], selSong = null, audio = null, lrc = [], lyrLines = [];
+  const busy = new Set();
+
+  async function loadSongs() {
+    if (!native || !native.music) return;
+    songs = await native.music.list();
+    renderSongs();
   }
-  function renderSettings() {
-    const L = P.state.launcher;
-    const th = U.$('#themes');
-    Object.entries(THEMES).forEach(([name, [a, b]]) => {
-      const btn = U.el('button', { type: 'button', class: 'theme' + (L.theme === name ? ' active' : ''), style: { '--a': a, '--b': b }, html: `<i></i><span>${name}</span>` });
-      btn.addEventListener('click', () => {
-        L.theme = name; L.accent = a; L.accent2 = b; P.save(); applyTheme();
-        U.$$('.theme', th).forEach((x) => x.classList.toggle('active', x === btn));
-        U.$('#accent1').value = a; U.$('#accent2').value = b;
-        P.unlock('theme'); P.sfx('on');
+  function renderSongs() {
+    $('#dropHint').hidden = songs.length > 0;
+    $('#songs').innerHTML = songs.map((s, i) => {
+      const st = busy.has(s.file) ? 'busy' : s.lyrics;
+      const label = { synced: 'Synced lyrics', approx: 'Lyrics (approx.)', none: 'No lyrics', busy: 'Searching…' }[st];
+      return `<div class="song ${selSong === s.file ? 'sel' : ''}" data-i="${i}">
+        <button type="button" class="icon-btn" data-act="play">${audio && audio.dataset.file === s.file && !audio.paused ? '❚❚' : '▶'}</button>
+        <div class="meta"><b>${esc(s.title)}</b><span>${esc(s.artist || 'Unknown artist')}</span></div>
+        <span class="badge ${st}">${label}</span>
+        <span class="dur">${fmtTime(s.duration)}</span>
+        <div class="acts"><button type="button" class="icon-btn" data-act="lyrics" title="Search lyrics again">↻</button><button type="button" class="icon-btn" data-act="del" title="Remove">✕</button></div>
+      </div>`;
+    }).join('');
+    $$('.song').forEach((el) => {
+      const s = songs[+el.dataset.i];
+      el.addEventListener('click', (e) => {
+        const act = e.target.closest('[data-act]');
+        if (!act) return select(s);
+        if (act.dataset.act === 'play') return play(s);
+        if (act.dataset.act === 'lyrics') return findLyrics(s.file);
+        if (act.dataset.act === 'del') return removeSong(s);
       });
-      th.append(btn);
     });
-    const a1 = U.$('#accent1'), a2 = U.$('#accent2');
-    a1.value = L.accent; a2.value = L.accent2;
-    a1.addEventListener('input', () => { L.accent = a1.value; P.save(); applyTheme(); });
-    a2.addEventListener('input', () => { L.accent2 = a2.value; P.save(); applyTheme(); });
-    const seg = (host, key, opts) => {
-      opts.forEach((o) => {
-        const b = U.el('button', { type: 'button', class: L[key] === o ? 'active' : '', text: o });
-        b.addEventListener('click', () => { L[key] = o; P.save(); applyTheme(); U.$$('button', host).forEach((x) => x.classList.toggle('active', x === b)); P.sfx('click'); });
-        host.append(b);
-      });
-    };
-    seg(U.$('#bgMode'), 'bg', ['network', 'matrix', 'glyphs', 'off']);
-    seg(U.$('#qualityMode'), 'quality', ['low', 'medium', 'ultra']);
-    const toggles = (host, list) => list.forEach(([key, label]) => {
-      const row = U.el('div', { class: 'set-row inline' }, [U.el('label', { text: label })]);
-      const sw = U.el('button', { type: 'button', class: 'switch' + (L[key] ? ' on' : '') });
-      sw.addEventListener('click', () => { L[key] = !L[key]; sw.classList.toggle('on', L[key]); P.save(); applyTheme(); P.sfx(L[key] ? 'on' : 'off'); });
-      row.append(sw); host.append(row);
-    });
-    toggles(U.$('#launcherToggles'), [['rgb', 'RGB hue-cycle mode'], ['cursor', 'Cursor glow + trail'], ['sparks', 'Click sparks'], ['sfx', 'UI sound effects'], ['splash', 'Boot splash'], ['grain', 'Film grain'], ['scanlines', 'Scanlines'], ['tilt', '3D tilt cards'], ['beatSync', 'Beat-reactive glow'], ['reducedMotion', 'Reduced motion']]);
-    toggles(U.$('#gameToggles'), [['fullscreen', 'Fullscreen'], ['closeOnLaunch', 'Close launcher on game start']]);
+  }
+  async function select(s) {
+    selSong = s.file;
+    $('#lyrTitle').textContent = s.title;
+    const text = await native.music.lrc(s.file);
+    lrc = parseLrc(text);
+    $('#lyrState').textContent = { synced: 'synced', approx: 'approximate timing', none: '' }[s.lyrics] || '';
+    $('#lyrBody').innerHTML = lrc.length ? lrc.map((l) => `<p>${esc(l.text) || '♪'}</p>`).join('') : `<p class="muted">${s.lyrics === 'none' ? 'No lyrics found online for this song. Rename it to "Artist - Title" and press ↻, or put a .lrc file next to it.' : ''}</p>`;
+    lyrLines = $$('#lyrBody p');
+    renderSongs();
+  }
+  function parseLrc(text) {
+    const out = [];
+    for (const line of String(text).split(/\r?\n/)) {
+      const tags = [...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+      const body = line.replace(/\[[^\]]*\]/g, '').trim();
+      for (const t of tags) out.push({ t: +t[1] * 60 + +t[2], text: body });
+    }
+    return out.sort((a, b) => a.t - b.t);
+  }
+  function play(s) {
+    if (audio && audio.dataset.file === s.file) { audio.paused ? audio.play() : audio.pause(); return; }
+    if (audio) audio.pause();
+    audio = new Audio('file:///' + encodeURI(s.file.replace(/\\/g, '/').replace(/^\/+/, '')).replace(/#/g, '%23').replace(/\?/g, '%3F'));
+    audio.dataset.file = s.file;
+    audio.volume = 0.7;
+    audio.addEventListener('timeupdate', onTime);
+    audio.addEventListener('play', syncPlayer);
+    audio.addEventListener('pause', syncPlayer);
+    audio.addEventListener('ended', syncPlayer);
+    audio.play().catch(() => toast('Can\'t preview this file', '', true));
+    $('#npTitle').textContent = s.title;
+    $('#npArtist').textContent = s.artist || 'Unknown artist';
+    if (selSong !== s.file) select(s);
+  }
+  function syncPlayer() {
+    const on = audio && !audio.paused;
+    $('#np').hidden = !audio;
+    $('#player').hidden = !audio;
+    $('#npToggle').textContent = $('#plToggle').textContent = on ? '❚❚' : '▶';
+    renderSongs();
+  }
+  let lastIdx = -1;
+  function onTime() {
+    $('#plFill').style.width = (audio.duration ? (audio.currentTime / audio.duration) * 100 : 0) + '%';
+    $('#plTime').textContent = fmtTime(audio.currentTime);
+    if (audio.dataset.file !== selSong || !lrc.length) return;
+    let idx = -1;
+    for (let i = 0; i < lrc.length && lrc[i].t <= audio.currentTime + 0.15; i++) idx = i;
+    if (idx === lastIdx) return;
+    if (lyrLines[lastIdx]) lyrLines[lastIdx].classList.remove('now');
+    lastIdx = idx;
+    if (lyrLines[idx]) { lyrLines[idx].classList.add('now'); lyrLines[idx].scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  }
+  $('#npToggle').addEventListener('click', () => audio && (audio.paused ? audio.play() : audio.pause()));
+  $('#plToggle').addEventListener('click', () => audio && (audio.paused ? audio.play() : audio.pause()));
+  $('#plBar').addEventListener('click', (e) => { if (audio && audio.duration) { const r = e.currentTarget.getBoundingClientRect(); audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration; } });
 
-    const ram = U.$('#ram'), rv = U.$('#ramVal');
-    const paintRam = () => { rv.textContent = (ram.value / 1024).toFixed(1) + ' GB'; ram.style.setProperty('--p', ((ram.value - 1024) / (16384 - 1024)) * 100 + '%'); };
-    ram.value = L.ram; paintRam();
-    ram.addEventListener('input', () => { L.ram = parseInt(ram.value, 10); P.save(); paintRam(); updateLaunchSub(); });
-    const bindText = (id, key, num) => { const el = U.$(id); el.value = L[key]; el.addEventListener('change', () => { L[key] = num ? parseInt(el.value, 10) || L[key] : el.value; P.save(); }); };
-    bindText('#javaPath', 'javaPath'); bindText('#jvmArgs', 'jvm'); bindText('#resW', 'width', true); bindText('#resH', 'height', true);
+  async function findLyrics(file, original) {
+    busy.add(file); renderSongs();
+    const r = await native.music.lyrics(file, original);
+    busy.delete(file);
+    const s = songs.find((x) => x.file === file);
+    if (s) s.lyrics = r.status;
+    renderSongs();
+    if (!r.ok) toast('Lyrics search failed', r.message || 'Check your internet connection.', true);
+    if (selSong === file && s) select(s);
+    return r.status;
+  }
+  async function removeSong(s) {
+    if (audio && audio.dataset.file === s.file) { audio.pause(); audio = null; syncPlayer(); }
+    songs = await native.music.remove(s.file);
+    if (selSong === s.file) { selSong = null; $('#lyrBody').innerHTML = '<p class="muted">Pick a song to see its lyrics.</p>'; $('#lyrTitle').textContent = 'Lyrics'; }
+    renderSongs();
+  }
 
-    const gk = U.$('#guiKey');
-    gk.textContent = L.guiKey;
-    gk.addEventListener('click', () => {
-      gk.textContent = 'press a key…'; gk.classList.add('listening');
-      const h = (e) => { e.preventDefault(); L.guiKey = e.code; P.save(); gk.textContent = e.code; gk.classList.remove('listening'); removeEventListener('keydown', h, true); };
-      addEventListener('keydown', h, true);
-    });
+  /** Decode anything Chromium can play and write it as 16-bit WAV, which every game version can play. */
+  async function toWav(bytes) {
+    const ctx = new AudioContext({ sampleRate: 44100 });
+    try {
+      const buf = await ctx.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+      const ch = Math.min(2, buf.numberOfChannels), n = buf.length;
+      const out = new DataView(new ArrayBuffer(44 + n * ch * 2));
+      const w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+      w(0, 'RIFF'); out.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+      out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, ch, true); out.setUint32(24, 44100, true);
+      out.setUint32(28, 44100 * ch * 2, true); out.setUint16(32, ch * 2, true); out.setUint16(34, 16, true);
+      w(36, 'data'); out.setUint32(40, n * ch * 2, true);
+      const data = [...Array(ch)].map((_, c) => buf.getChannelData(c));
+      let o = 44;
+      for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, data[c][i])); out.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2; }
+      return new Uint8Array(out.buffer);
+    } finally { ctx.close(); }
+  }
 
-    U.$('#cfgExport').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(exportConfig(), null, 2)], { type: 'application/json' });
-      const a = U.el('a', { href: URL.createObjectURL(blob), download: 'poison-config.json' });
-      document.body.append(a); a.click(); a.remove();
-      P.toast('Config exported', 'poison-config.json', 'on', '⇩');
-    });
-    U.$('#cfgCopy').addEventListener('click', () => {
-      navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(exportConfig())).then(() => P.toast('Config copied', 'Paste it to a friend', 'on', '⧉'), () => P.toast('Clipboard blocked', '', 'error', '!'));
-    });
-    U.$('#cfgImport').addEventListener('change', async (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
+  async function addFiles(paths) {
+    paths = paths.filter(Boolean);
+    if (!paths.length) return;
+    const r = await native.music.add(paths);
+    const fresh = r.added.map((f) => ({ file: f }));
+    for (const src of r.convert) {
+      toast('Converting', src.split(/[\\/]/).pop());
       try {
-        const cfg = JSON.parse(await f.text());
-        if (cfg.modules) for (const [id, v] of Object.entries(cfg.modules)) { if (!P.defsById[id]) continue; P.state.modules[id] = { on: !!v.on, settings: v.s || {} }; }
-        if (cfg.launcher) Object.assign(P.state.launcher, cfg.launcher);
-        if (cfg.equipped) for (const [k, v] of Object.entries(cfg.equipped)) if (P.state.wallet.owned.includes(v) || v === 'none') P.state.equipped[k] = v;
-        P.save();
-        P.toast('Config imported', 'Reloading…', 'on', '⇧');
-        setTimeout(() => location.reload(), 900);
-      } catch (err) { P.toast('Invalid config file', String(err.message || err), 'error', '!'); }
-    });
-    U.$('#cfgReset').addEventListener('click', () => { if (confirm('Reset all POISON settings, wallet and badges?')) P.resetAll(); });
-    const total = P.moduleDefs.length + P.launcherFeatures.length;
-    U.$('#aboutLine').innerHTML = `POISON b1.4.2 · <b>${P.moduleDefs.length}</b> modules + <b>${P.launcherFeatures.length}</b> launcher features = <b>${total}</b> total. Not affiliated with Mojang or Microsoft. Crypto elements are simulated and play-money only.`;
-    U.$('#featureCount').textContent = total;
+        const wav = await toWav(await native.music.readFile(src));
+        fresh.push({ file: await native.music.saveConverted(src, wav), original: src });
+      } catch { toast('Unsupported audio', src.split(/[\\/]/).pop(), true); }
+    }
+    await loadSongs();
+    if (fresh.length) toast(`Added ${fresh.length} song${fresh.length > 1 ? 's' : ''}`, 'Looking up lyrics…');
+    for (const f of fresh) {
+      const s = songs.find((x) => x.file === f.file);
+      if (s && s.lyrics === 'none') await findLyrics(f.file, f.original);
+    }
   }
+  $('#musicAdd').addEventListener('click', async () => native && addFiles(await native.music.pick()));
+  $('#musicFolder').addEventListener('click', () => native && native.openFolder('music'));
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); if (native) addFiles([...e.dataTransfer.files].map((f) => native.pathFor(f))); });
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => e.preventDefault());
 
-  /* ---------------- window controls (electron) ---------------- */
-  function windowControls() {
-    U.$$('[data-win]').forEach((b) => b.addEventListener('click', () => {
-      if (native && native.window) native.window(b.dataset.win);
-      else if (b.dataset.win === 'max') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-      else P.toast('Window controls', 'Available in the desktop (Electron) build', 'info', '▢');
+  /* ------------------------------------------------------------ settings */
+  function renderSettings() {
+    const ram = $('#ram');
+    ram.value = S.ram;
+    const showRam = () => { $('#ramVal').textContent = (S.ram / 1024).toFixed(2).replace(/0$/, '') + ' GB'; };
+    showRam();
+    $('#ramHint').textContent = '(2–4 GB is best for PvP)';
+    ram.addEventListener('input', () => { S.ram = +ram.value; showRam(); save(); updateLaunch(); });
+    const bindText = (id, key, num) => { const el = $('#' + id); el.value = S[key]; el.addEventListener('change', () => { S[key] = num ? Math.max(+el.min || 0, +el.value || 0) : el.value.trim(); save(); }); };
+    bindText('jvm', 'jvm'); bindText('javaPath', 'javaPath'); bindText('width', 'width', true); bindText('height', 'height', true);
+    $('#jvmReset').addEventListener('click', () => { S.jvm = OPT_JVM; $('#jvm').value = OPT_JVM; save(); toast('Optimized Java arguments restored'); });
+    const bindSwitch = (id, key, after) => { const el = $('#' + id); el.classList.toggle('on', !!S[key]); el.addEventListener('click', () => { S[key] = !S[key]; el.classList.toggle('on', S[key]); save(); after && after(); }); };
+    bindSwitch('fullscreen', 'fullscreen'); bindSwitch('closeOnLaunch', 'closeOnLaunch'); bindSwitch('tickerOn', 'ticker', applyLook);
+    $('#swatches').innerHTML = Object.entries(ACCENTS).map(([k, [a]]) => `<button type="button" class="${k === S.accent ? 'active' : ''}" style="background:${a}" data-acc="${k}" title="${k}"></button>`).join('');
+    $$('[data-acc]').forEach((b) => b.addEventListener('click', () => { S.accent = b.dataset.acc; save(); applyLook(); $$('[data-acc]').forEach((x) => x.classList.toggle('active', x === b)); }));
+    $$('[data-folder]').forEach((b) => b.addEventListener('click', () => {
+      if (!native) return;
+      const v = currentVersion(), f = b.dataset.folder;
+      native.openFolder(f === 'root' ? 'root' : f, f === 'root' ? null : v, loaderFor(v));
     }));
-    if (!native) document.body.classList.add('web');
   }
 
-  /* ---------------- global keys ---------------- */
-  function keys() {
-    addEventListener('keydown', (e) => {
-      const tag = (document.activeElement && document.activeElement.tagName) || '';
-      const typing = tag === 'INPUT' || tag === 'TEXTAREA';
-      if (e.code === P.state.launcher.guiKey && !(typing && !P.clickgui.isOpen())) { e.preventDefault(); P.clickgui.toggle(); }
-      else if (e.code === 'Escape' && P.clickgui.isOpen()) P.clickgui.hide();
-    });
-  }
-
-  /* ---------------- RGB mode ---------------- */
-  function rgbLoop() {
-    let h = 0;
-    setInterval(() => {
-      if (!P.state.launcher.rgb) return;
-      h = (h + 2) % 360;
-      const r = document.documentElement.style;
-      r.setProperty('--accent', `hsl(${h},100%,60%)`);
-      r.setProperty('--accent2', `hsl(${(h + 70) % 360},100%,60%)`);
-    }, 50);
-  }
-
-  /* ---------------- boot ---------------- */
-  function boot() {
-    applyTheme();
-    P.fx.init();
-    renderHome();
-    renderClient();
-    P.renderModsGrid();
-    P.renderLocker();
-    P.renderMusic();
-    P.initCrypto();
+  /* ------------------------------------------------------------ boot */
+  async function boot() {
+    applyLook();
+    buildTicker();
+    $('#news').innerHTML = NEWS.map((n) => `<li>${esc(n)}</li>`).join('');
     renderSettings();
-    windowControls();
-    keys();
-    rgbLoop();
-    U.$$('.nav-item').forEach((n) => n.addEventListener('click', () => go(n.dataset.page)));
-    addEventListener('resize', moveGlider);
-    moveGlider();
-    P.fx.splash(() => {
-      P.unlock('genesis');
-      P.fx.scramble(U.$('.hero-sub b'), 'legit');
-      const hash = (location.hash || '').slice(1);
-      if (hash && U.$('#page-' + hash)) go(hash);
-    });
-    // stash a debug handle
-    window.__poison = P;
+    renderServers();
+    if (native) {
+      const info = await native.info();
+      $('#appVersion').textContent = 'POISON Client v' + info.version;
+      $('#newsVer').textContent = 'v' + info.version;
+      $('#gameDir').textContent = info.gameDir;
+      if (Array.isArray(info.poisonFor) && info.poisonFor.length) poisonVersions = info.poisonFor.filter((v) => SCHEMA[v]).concat(info.poisonFor.filter((v) => !SCHEMA[v]));
+      $('#msLogin').addEventListener('click', login);
+      $('#msAdd').addEventListener('click', login);
+      $('#msLogout').addEventListener('click', async () => renderAccount(await native.logout(account.active)));
+      $('#accSelect').addEventListener('change', async (e) => renderAccount(await native.selectAccount(e.target.value)));
+      renderAccount(await native.accounts());
+      native.onExit(({ code }) => {
+        $('#launchBtn').classList.remove('busy');
+        updateLaunch();
+        if (code) toast('Minecraft closed', `Exit code ${code}. See the instance's logs folder for details.`, true);
+      });
+      native.versions().then((vr) => {
+        if (!vr.ok) return toast('Offline', 'Could not load the version list.', true);
+        const sel = $('#otherVer');
+        sel.innerHTML = '<option value="">Vanilla…</option>' + vr.versions.filter((v) => !isPoison(v)).map((v) => `<option>${v}</option>`).join('');
+        sel.value = S.other;
+      });
+    } else {
+      $('#appVersion').textContent = 'Preview (open the desktop app to play)';
+    }
+    if (!isPoison(S.version)) S.version = poisonVersions[0] || '1.21.4';
+    $('#otherVer').addEventListener('change', (e) => { S.other = e.target.value; save(); renderVersions(); updateLaunch(); });
+    renderVersions();
+    updateLaunch();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  boot();
 })();

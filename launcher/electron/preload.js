@@ -1,5 +1,5 @@
 /* Exposes a minimal, explicit API to the launcher UI as window.poisonNative. */
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const sub = (ch) => (fn) => {
   const h = (_e, p) => fn(p);
@@ -16,6 +16,19 @@ contextBridge.exposeInMainWorld('poisonNative', {
   launch: (config) => ipcRenderer.invoke('poison:launch', config),
   openFolder: (which, version, loader) => ipcRenderer.invoke('poison:openFolder', which, version, loader),
   info: () => ipcRenderer.invoke('poison:info'),
+  readConfig: (version) => ipcRenderer.invoke('poison:config:read', version),
+  writeConfig: (version, changes) => ipcRenderer.invoke('poison:config:write', version, changes),
+  music: {
+    list: () => ipcRenderer.invoke('poison:music:list'),
+    pick: () => ipcRenderer.invoke('poison:music:pick'),
+    add: (files) => ipcRenderer.invoke('poison:music:add', files),
+    readFile: (file) => ipcRenderer.invoke('poison:music:readFile', file),
+    saveConverted: (original, wav) => ipcRenderer.invoke('poison:music:saveConverted', original, wav),
+    lyrics: (file, original) => ipcRenderer.invoke('poison:music:lyrics', file, original),
+    lrc: (file) => ipcRenderer.invoke('poison:music:lrc', file),
+    remove: (file) => ipcRenderer.invoke('poison:music:remove', file),
+  },
+  pathFor: (file) => { try { return webUtils.getPathForFile(file); } catch { return ''; } },
   onProgress: sub('poison:progress'),
   onLog: sub('poison:log'),
   onExit: sub('poison:exit'),

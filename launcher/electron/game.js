@@ -210,8 +210,6 @@ async function launch(opts, emit) {
   const gameDir = instanceDir(root, opts.version, custom ? 'Fabric' : 'Vanilla');
   fs.mkdirSync(gameDir, { recursive: true });
   migrateIntoInstance(root, gameDir, opts.version);
-  // hand the POISON config to the in-game client (it imports newer launcher settings on start)
-  fs.writeFileSync(path.join(gameDir, 'poison-config.json'), JSON.stringify(opts.config || {}, null, 2));
   let poisonActive = false;
   if (opts.bundledModsDir) {
     poisonActive = syncPoisonMods(opts.version, !!custom, gameDir, opts.bundledModsDir);
@@ -227,7 +225,7 @@ async function launch(opts, emit) {
     version: { number: opts.version, type: type || 'release', ...(custom ? { custom } : {}) },
     memory: { max: `${ram}M`, min: `${Math.min(1024, ram)}M` },
     javaPath,
-    customArgs: splitArgs(opts.jvm),
+    customArgs: [...splitArgs(opts.jvm), ...(opts.musicDir ? [`-Dpoison.music=${opts.musicDir}`] : [])],
     window: opts.fullscreen ? { fullscreen: true } : { width: opts.width || 1280, height: opts.height || 720 },
     overrides: { detached: false, maxSockets: 8, gameDirectory: gameDir },
   };
