@@ -31,7 +31,7 @@ public final class Sky {
             Thread t = new Thread(new Runnable() { public void run() {
                 int[] px = SkyGen.generate(style, accent, stars);
                 ready = px; readyKey = k;
-            } }, "POISON-sky");
+            } }, "XX-sky");
             t.setDaemon(true);
             t.setPriority(Thread.MIN_PRIORITY);
             t.start();

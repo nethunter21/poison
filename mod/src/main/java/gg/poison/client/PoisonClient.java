@@ -8,6 +8,7 @@ import gg.poison.client.module.Modules;
 import gg.poison.client.music.MusicPlayer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import gg.poison.client.mixin.SimpleOptionAccessor;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -26,7 +27,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class PoisonClient implements ClientModInitializer {
-    public static final Logger LOG = LoggerFactory.getLogger("POISON");
+    public static final Logger LOG = LoggerFactory.getLogger("XX CLIENT");
     private static final String CAT = "key.categories.poison";
 
     private static KeyBinding menuKey, flipKey, inspectKey, zoomKey, musicNext, musicPrev, musicPause;
@@ -59,15 +60,15 @@ public class PoisonClient implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(PoisonClient::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            Notifications.push("☠ POISON", "client loaded · Right Shift = menu", 0xFFFF8A00);
+            Notifications.push("XX CLIENT", "client loaded · Right Shift = menu", 0xFFFF8A00);
             if (Modules.MUSIC.on() && Modules.MUSIC_AUTOPLAY.get() && MusicPlayer.current() == null) MusicPlayer.next();
         });
 
         // inventory / third-person balisong model (toggle under Options → Resource Packs)
         FabricLoader.getInstance().getModContainer("poison").ifPresent(c ->
             ResourceManagerHelper.registerBuiltinResourcePack(Identifier.of("poison", "balisong"), c,
-                Text.literal("POISON Balisong"), ResourcePackActivationType.DEFAULT_ENABLED));
-        LOG.info("POISON client initialised: {} modules, {} tracks", Modules.ALL.size(), MusicPlayer.count());
+                Text.literal("XX Balisong"), ResourcePackActivationType.DEFAULT_ENABLED));
+        LOG.info("XX client initialised: {} modules, {} tracks", Modules.ALL.size(), MusicPlayer.count());
     }
 
     private static KeyBinding reg(String id, int key) {
@@ -76,8 +77,14 @@ public class PoisonClient implements ClientModInitializer {
 
     private static float now() { return System.nanoTime() / 1_000_000_000f; }
 
+    private static double savedGamma = -1;
+
     private static void tick(MinecraftClient mc) {
         ConfigManager.tick();
+        // Fullbright: lift gamma while on, restore the player's own value after
+        SimpleOptionAccessor gamma = (SimpleOptionAccessor) (Object) mc.options.getGamma();
+        if (Modules.FULLBRIGHT.on()) { if (savedGamma < 0) savedGamma = (Double) gamma.poison$get(); gamma.poison$set(12.0); }
+        else if (savedGamma >= 0) { gamma.poison$set(savedGamma); savedGamma = -1; }
         gg.poison.client.render.WorldFx.tick(mc);
         gg.poison.client.hud.MintHud.tickTps(mc);
         // per-module keybinds (set with middle-click in the client menu)

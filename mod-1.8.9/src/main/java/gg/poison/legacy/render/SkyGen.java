@@ -17,6 +17,14 @@ public final class SkyGen {
         if (style.equals("synthwave")) return 0x7A2A8C;
         if (style.equals("deep")) return 0x0D1020;
         if (style.equals("matrix")) return 0x06301A;
+        if (style.equals("galaxy")) return 0x1A1240;
+        if (style.equals("bloodmoon")) return 0x4A0A10;
+        if (style.equals("daylight")) return 0xBFDDF5;
+        if (style.equals("dawn")) return 0xF7C6B8;
+        if (style.equals("candy")) return 0xF5A8D8;
+        if (style.equals("void")) return 0x020204;
+        if (style.equals("storm")) return 0x2A3038;
+        if (style.equals("frost")) return 0x7FC8E0;
         return 0x0E3B44; // aurora
     }
 
@@ -37,7 +45,7 @@ public final class SkyGen {
             }
         }
         // stars: crisp points with a tiny halo, more toward the zenith
-        int stars = !withStars ? 0 : style.equals("sunset") ? 500 : style.equals("matrix") ? 0 : 2600;
+        int stars = !withStars ? 0 : style.equals("sunset") || style.equals("dawn") || style.equals("candy") ? 400 : style.equals("matrix") || style.equals("daylight") || style.equals("storm") ? 0 : style.equals("void") || style.equals("galaxy") ? 5200 : 2600;
         for (int i = 0; i < stars; i++) {
             int x = rng.nextInt(W);
             int y = (int) (Math.pow(rng.nextDouble(), 1.35) * H * 0.52);
@@ -48,6 +56,7 @@ public final class SkyGen {
             if (b > 0.9) { add(px, x + 1, y, tint, b * 0.35); add(px, x - 1, y, tint, b * 0.35); add(px, x, y + 1, tint, b * 0.35); add(px, x, y - 1, tint, b * 0.35); }
         }
         if (style.equals("matrix")) rain(px, rng);
+        if (style.equals("storm")) bolts(px, rng);
         return px;
     }
 
@@ -93,6 +102,61 @@ public final class SkyGen {
             c = addc(c, rgb(0xFFC9A6), band * smooth(0.6, 0.95, n) * 0.25);
         } else if (style.equals("matrix")) {
             c = mix(rgb(0x06301A), rgb(0x010805), Math.pow(up, 0.5));
+        } else if (style.equals("galaxy")) {
+            c = mix(rgb(0x1A1240), rgb(0x03020A), Math.pow(up, 0.5));
+            // tilted spiral disc with a bright core
+            double bx = dx * 0.9 + dy * 0.43, by = dy * 0.9 - dx * 0.43;
+            double r = Math.hypot(bx, dz), ang = Math.atan2(dz, bx);
+            double arms = 0.5 + 0.5 * Math.cos(ang * 2 - r * 9);
+            double disc = Math.exp(-Math.pow(by * 6, 2)) * Math.exp(-r * 1.2);
+            double n = fbm(dx * 6, dy * 6, dz * 6, seed, 6);
+            c = addc(c, mix(rgb(0x6A7CFF), rgb(0xFF7AD9), n), disc * (0.35 + arms) * smooth(0.25, 0.75, n) * 2.2);
+            c = addc(c, rgb(0x8F7CFF), Math.exp(-Math.pow(by * 4, 2)) * 0.22 * (1 - down));
+            c = addc(c, rgb(0xFFE2B8), Math.exp(-Math.pow(r * 2.5, 2)) * Math.exp(-Math.pow(by * 7, 2)) * 1.8);
+            c = addc(c, rgb(0x3FD0FF), smooth(0.62, 0.9, fbm(dx * 3 + 4, dy * 3, dz * 3, seed + 9, 5)) * 0.25 * (1 - down));
+        } else if (style.equals("bloodmoon")) {
+            c = mix(rgb(0x4A0A10), rgb(0x0A0204), Math.pow(up, 0.5));
+            c = mix(c, rgb(0x120306), Math.min(1, down * 3));
+            double md = Math.hypot((Math.atan2(dz, dx) - 0.6) * 0.55, (alt - 0.42) * 1.15);
+            if (md < 0.13) {
+                double crater = fbm(dx * 30, dy * 30, dz * 30, seed + 5, 4);
+                c = mix(c, mix(rgb(0xFF5A3C), rgb(0x9A1A14), crater), 1);
+            } else c = addc(c, rgb(0xFF2A1A), Math.exp(-(md - 0.13) * 9) * 0.6);
+            double cl = smooth(0.55, 0.8, fbm(dx * 3, dy * 7, dz * 3, seed, 5)) * Math.exp(-Math.abs(alt - 0.2) * 4);
+            c = mix(c, rgb(0x1A0508), cl * 0.7);
+        } else if (style.equals("daylight")) {
+            c = mix(rgb(0xBFDDF5), rgb(0x3C7FD8), Math.pow(up, 0.6));
+            c = mix(c, rgb(0x8FA8B8), Math.min(1, down * 3));
+            double sun = Math.hypot(Math.atan2(dz, dx) + 1.2, (alt - 0.55));
+            c = addc(c, rgb(0xFFF6D8), Math.exp(-sun * 22) * 1.6 + Math.exp(-sun * 4) * 0.25);
+            double cl = smooth(0.5, 0.72, fbm(dx * 2.5 / (up + 0.25), dy, dz * 2.5 / (up + 0.25), seed, 6)) * smooth(0.02, 0.2, alt);
+            c = mix(c, mix(rgb(0xFFFFFF), rgb(0xC9D6E3), fbm(dx * 9, dy * 9, dz * 9, seed + 2, 3)), cl * 0.9);
+        } else if (style.equals("dawn")) {
+            c = mix(rgb(0xF7C6B8), rgb(0x6B7FC8), Math.pow(up, 0.5));
+            c = mix(c, rgb(0x4A3A5A), Math.min(1, down * 3));
+            c = addc(c, rgb(0xFFE0A0), Math.pow(Math.max(0, -dx), 12) * Math.exp(-Math.abs(alt) * 10) * 1.2);
+            double cl = smooth(0.55, 0.78, fbm(dx * 3, dy * 10, dz * 3, seed, 5)) * Math.exp(-Math.abs(alt - 0.12) * 5);
+            c = mix(c, rgb(0xFFB8C8), cl * 0.55);
+        } else if (style.equals("candy")) {
+            c = mix(rgb(0xF5A8D8), rgb(0x8AB8FF), Math.pow(up, 0.6));
+            c = mix(c, rgb(0xC890E0), Math.min(1, down * 3));
+            double cl = smooth(0.45, 0.7, fbm(dx * 2.2 / (up + 0.3), dy, dz * 2.2 / (up + 0.3), seed, 5)) * smooth(0.0, 0.15, alt);
+            c = mix(c, mix(rgb(0xFFFFFF), rgb(0xFFD0EC), fbm(dx * 7, dy * 7, dz * 7, seed + 4, 3)), cl * 0.85);
+        } else if (style.equals("void")) {
+            c = mix(rgb(0x020204), rgb(0x000000), up);
+            c = addc(c, rgb(accent), Math.exp(-Math.abs(alt) * 18) * 0.25);
+        } else if (style.equals("storm")) {
+            c = mix(rgb(0x2A3038), rgb(0x0E1116), Math.pow(up, 0.5));
+            double n = fbm(dx * 2.5, dy * 4, dz * 2.5, seed, 7);
+            c = mix(c, mix(rgb(0x3A424C), rgb(0x0A0C10), n), smooth(0.3, 0.7, n) * (1 - down));
+        } else if (style.equals("frost")) {
+            c = mix(rgb(0x7FC8E0), rgb(0x0A1A3A), Math.pow(up, 0.55));
+            c = mix(c, rgb(0x1A2A40), Math.min(1, down * 3));
+            for (int k = 0; k < 2; k++) {
+                double wave = Math.sin(dz * 4 + k * 2) * 0.12 + 0.45 + k * 0.12;
+                double curtain = Math.exp(-Math.pow((alt - wave) * 8, 2)) * (0.5 + 0.5 * fbm(dx * 16, dy * 2, dz * 16, seed + k, 4));
+                c = addc(c, k == 0 ? rgb(0x9FFFF0) : rgb(0xFF9FE0), curtain * 0.55 * smooth(0, 0.25, alt));
+            }
         } else { // aurora
             c = mix(rgb(0x0E3B44), rgb(0x040A14), Math.pow(up, 0.55));
             c = mix(c, rgb(0x061418), Math.min(1, down * 3));
@@ -119,6 +183,22 @@ public final class SkyGen {
                 if (y >= H) break;
                 double b = (i / (double) len) * (((y / 4) % 2 == 0) ? 1 : 0.6);
                 for (int k = 0; k < 2; k++) add(px, col + k, y, 0x3DFF7A, b * 0.8);
+            }
+        }
+    }
+
+    private static void bolts(int[] px, Random rng) {
+        for (int b = 0; b < 3; b++) {
+            double x = rng.nextInt(W), y = H * 0.08;
+            while (y < H * 0.5) {
+                double nx = x + (rng.nextDouble() - 0.5) * 14, ny = y + 3 + rng.nextDouble() * 5;
+                for (int i = 0; i < 8; i++) {
+                    double t = i / 8.0;
+                    int ix = (int) (x + (nx - x) * t), iy = (int) (y + (ny - y) * t);
+                    add(px, ix, iy, 0xD8E8FF, 1.0);
+                    add(px, ix + 1, iy, 0x8FB0FF, 0.5); add(px, ix - 1, iy, 0x8FB0FF, 0.5);
+                }
+                x = nx; y = ny;
             }
         }
     }

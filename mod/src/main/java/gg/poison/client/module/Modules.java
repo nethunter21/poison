@@ -44,11 +44,14 @@ public final class Modules {
 
     // ---------------- WORLD ----------------
     public static final Module SKYBOX = m("skybox", "Custom Sky", WORLD, true, "Hand-made animated skies (overworld). Generated once, drawn as one textured dome.");
-    public static final Setting.Mode SKY_STYLE = SKYBOX.add(new Setting.Mode("style", "Sky", "aurora", "aurora", "nebula", "sunset", "synthwave", "deep", "matrix"));
+    public static final Setting.Mode SKY_STYLE = SKYBOX.add(new Setting.Mode("style", "Sky", "aurora", "aurora", "nebula", "sunset", "synthwave", "deep", "matrix", "galaxy", "bloodmoon", "daylight", "dawn", "candy", "void", "storm", "frost"));
     public static final Setting.Num SKY_SPEED = SKYBOX.add(new Setting.Num("speed", "Rotation speed", 1, 0, 4, 0.1));
     public static final Setting.Bool SKY_STARS = SKYBOX.add(new Setting.Bool("stars", "Stars", true));
+    public static final Module FULLBRIGHT = m("fullbright", "Fullbright", WORLD, false, "See clearly in dark places (brightness only).");
+    public static final Module WEATHER = m("weather", "Weather", WORLD, false, "Client-side weather, visual only.");
+    public static final Setting.Mode WEATHER_TYPE = WEATHER.add(new Setting.Mode("type", "Weather", "clear", "clear", "rain", "thunder"));
     public static final Module PARTICLES = m("particles", "World Particles", WORLD, true, "Ambient particles drifting around you.");
-    public static final Setting.Mode PARTICLE_STYLE = PARTICLES.add(new Setting.Mode("style", "Style", "fireflies", "fireflies", "snow", "petals", "embers", "coins", "orbs"));
+    public static final Setting.Mode PARTICLE_STYLE = PARTICLES.add(new Setting.Mode("style", "Style", "fireflies", "fireflies", "snow", "petals", "embers", "coins", "orbs", "bubbles", "sparkles", "leaves", "ash"));
     public static final Setting.Num PARTICLE_DENSITY = PARTICLES.add(new Setting.Num("density", "Density", 1, 0.2, 3, 0.1));
 
     // ---------------- EFFECTS (self-only / feedback on your own hits) ----------------
@@ -106,7 +109,7 @@ public final class Modules {
     public static final Setting.Bool ZOOM_SMOOTH = ZOOM.add(new Setting.Bool("smooth", "Smooth", true));
 
     // ---------------- HUD ----------------
-    public static final Module WATERMARK = m("watermark", "Watermark", HUD, true, "Glowing POISON watermark.");
+    public static final Module WATERMARK = m("watermark", "Watermark", HUD, true, "Glowing XX watermark.");
     public static final Setting.Mode WATERMARK_STYLE = WATERMARK.add(new Setting.Mode("style", "Style", "glow", "glow", "box", "minimal"));
     public static final Module INFO_BAR = m("infobar", "Info Bar", HUD, true, "Top bar: ping, server, TPS, name, clock.");
     public static final Module MUSIC_CARD = m("musiccard", "Music Card", HUD, true, "Now-playing card with spinning vinyl and progress.");
@@ -127,10 +130,10 @@ public final class Modules {
     public static final Module CLOCK = m("clock", "Clock", HUD, false, "Real-time clock.");
     public static final Module KEYSTROKES = m("keystrokes", "Keystrokes", HUD, true, "WASD / Space / LMB / RMB with CPS.");
     public static final Module ARMOR = m("armor", "Armor Status", HUD, true, "Armor + held item durability.");
-    public static final Module NOW_PLAYING = m("nowplaying", "Now Playing", HUD, true, "Current POISON FM track.");
+    public static final Module NOW_PLAYING = m("nowplaying", "Now Playing", HUD, true, "Current XX FM track.");
 
     // ---------------- MUSIC ----------------
-    public static final Module MUSIC = m("musicplayer", "Music Player", Category.MUSIC, true, "In-game POISON FM + your own .ogg/.wav files. Keys: [ ] \\");
+    public static final Module MUSIC = m("musicplayer", "Music Player", Category.MUSIC, true, "In-game XX FM + your own .ogg/.wav files. Keys: [ ] \\");
     public static final Setting.Num MUSIC_VOLUME = MUSIC.add(new Setting.Num("volume", "Volume", 0.6, 0, 1, 0.01));
     public static final Setting.Bool MUSIC_SHUFFLE = MUSIC.add(new Setting.Bool("shuffle", "Shuffle", false));
     public static final Setting.Bool MUSIC_AUTOPLAY = MUSIC.add(new Setting.Bool("autoplay", "Autoplay on join", false));
@@ -149,7 +152,7 @@ public final class Modules {
     public static final Module NOTIFS = m("notifs", "Notifications", UTIL, true, "Toast when a module is toggled.");
 
     // ---------------- PERFORMANCE ----------------
-    public static final Module PERFORMANCE = m("performance", "Performance", PERF, true, "Scales every POISON effect to your PC. Low keeps 100+ FPS on weak laptops.");
+    public static final Module PERFORMANCE = m("performance", "Performance", PERF, true, "Scales every XX effect to your PC. Low keeps 100+ FPS on weak laptops.");
     public static final Setting.Mode QUALITY = PERFORMANCE.add(new Setting.Mode("quality", "Effects quality", "high", "low", "medium", "high", "ultra"));
     public static final Setting.Bool FPS_LIMIT_MENU = PERFORMANCE.add(new Setting.Bool("menufps", "30 FPS in menus", true));
     public static final Setting.Bool PAUSE_FX_UNFOCUSED = PERFORMANCE.add(new Setting.Bool("unfocused", "Pause effects when tabbed out", true));

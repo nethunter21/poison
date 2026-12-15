@@ -31,7 +31,7 @@ public final class Sky {
             String style = Modules.SKY_STYLE.get();
             int accent = skyAccent();
             boolean stars = Modules.SKY_STARS.get();
-            Thread t = new Thread(() -> { ready = SkyGen.generate(style, accent, stars); readyKey = k; }, "POISON-sky");
+            Thread t = new Thread(() -> { ready = SkyGen.generate(style, accent, stars); readyKey = k; }, "XX-sky");
             t.setDaemon(true);
             t.setPriority(Thread.MIN_PRIORITY);
             t.start();

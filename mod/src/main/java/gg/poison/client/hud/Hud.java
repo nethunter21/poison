@@ -68,21 +68,21 @@ public final class Hud {
         String style = Modules.WATERMARK_STYLE.get();
         if (style.equals("box")) {
             String info = " | b1.5.0 | " + mc.getCurrentFps() + " fps | " + LocalTime.now().format(CLOCK);
-            int w = G2D.width("POISON") + G2D.width(info) + 10;
+            int w = G2D.width("XX CLIENT") + G2D.width(info) + 10;
             G2D.glow(ctx, 4, 4, 4 + w, 18, Colors.accent(), g);
             G2D.rect(ctx, 4, 4, 4 + w, 18, Colors.BG2);
             G2D.hgrad(ctx, 4, 4, 4 + w, 5, Colors.accent(), Colors.accent2());
-            G2D.glowText(ctx, "POISON", 9, 7, Colors.accent(), g);
-            G2D.glowText(ctx, info, 9 + G2D.width("POISON"), 7, 0xFFDDDDDD, 0);
+            G2D.glowText(ctx, "XX CLIENT", 9, 7, Colors.accent(), g);
+            G2D.glowText(ctx, info, 9 + G2D.width("XX CLIENT"), 7, 0xFFDDDDDD, 0);
             return 24;
         }
-        if (style.equals("minimal")) { G2D.glowText(ctx, "POISON b1.5.0", 4, 4, Colors.accent(), g * 0.6f); return 16; }
+        if (style.equals("minimal")) { G2D.glowText(ctx, "XX Client 2.0", 4, 4, Colors.accent(), g * 0.6f); return 16; }
         var m = ctx.getMatrices();
         m.push();
         m.translate(5, 4, 0);
         m.scale(1.6f, 1.6f, 1);
         int x = 0;
-        String name = "POISON";
+        String name = "XX CLIENT";
         for (int i = 0; i < name.length(); i++) {
             String ch = String.valueOf(name.charAt(i));
             G2D.glowText(ctx, ch, x, 0, Colors.grad(i / 6f), g * 1.3f);

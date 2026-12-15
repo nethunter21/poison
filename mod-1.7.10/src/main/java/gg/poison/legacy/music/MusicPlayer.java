@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * POISON FM for 1.8.9: bundled tracks + your own .ogg/.wav in &lt;game dir&gt;/poison/music.
+ * XX FM for 1.8.9: bundled tracks + your own .ogg/.wav in &lt;game dir&gt;/poison/music.
  * OGG decoding uses the JOrbis codec that ships with 1.8.9's sound system.
  */
 public final class MusicPlayer {
@@ -71,7 +71,7 @@ public final class MusicPlayer {
                     String[] td = kv[1].split("\\|");
                     double dur = td.length > 1 ? Double.parseDouble(td[1].trim()) : 0;
                     String lrc = "/assets/poison/music/" + kv[0].replaceFirst("\\.[^.]+$", ".lrc");
-                    builtIn.add(new Track(td[0], "POISON FM", MusicPlayer.class.getResource("/assets/poison/music/" + kv[0]), null, dur,
+                    builtIn.add(new Track(td[0], "XX FM", MusicPlayer.class.getResource("/assets/poison/music/" + kv[0]), null, dur,
                         Lyrics.parse(MusicPlayer.class.getResourceAsStream(lrc))));
                 }
             }
@@ -102,7 +102,7 @@ public final class MusicPlayer {
                     Lyrics.Meta m = Lyrics.meta(t.file);
                     if (Lyrics.fetch(t.file, m)) t.lyrics = Lyrics.load(Lyrics.lrcFor(t.file));
                 }
-            } }, "POISON-lyrics");
+            } }, "XX-lyrics");
             th.setDaemon(true);
             th.start();
         }
@@ -153,7 +153,7 @@ public final class MusicPlayer {
         if (!Modules.MUSIC_PLAYER.on() || TRACKS.isEmpty()) return;
         if (index < 0) { next(); return; }
         paused = !paused;
-        Notifications.push("POISON FM", paused ? "paused" : "playing " + current(), gg.poison.legacy.util.Theme.accent());
+        Notifications.push("XX FM", paused ? "paused" : "playing " + current(), gg.poison.legacy.util.Theme.accent());
     }
     public static void next() { change(1); }
     public static void prev() { change(-1); }
@@ -166,7 +166,7 @@ public final class MusicPlayer {
         if (thread == null || !thread.isAlive()) {
             index = pick(index, dir);
             running = true;
-            thread = new Thread(new Runnable() { public void run() { loop(); } }, "POISON-FM");
+            thread = new Thread(new Runnable() { public void run() { loop(); } }, "XX-FM");
             thread.setDaemon(true);
             thread.start();
         } else skip = true;
@@ -186,14 +186,14 @@ public final class MusicPlayer {
             int i = index;
             if (i < 0 || i >= TRACKS.size()) break;
             Track t = TRACKS.get(i);
-            if (failures >= 3) { Notifications.push("POISON FM", "stopped after repeated errors", 0xFFFF2E55); break; }
-            Notifications.push("POISON FM", "playing " + t.title, gg.poison.legacy.util.Theme.accent());
+            if (failures >= 3) { Notifications.push("XX FM", "stopped after repeated errors", 0xFFFF2E55); break; }
+            Notifications.push("XX FM", "playing " + t.title, gg.poison.legacy.util.Theme.accent());
             try {
                 playOne(t);
                 failures = 0;
             } catch (IllegalArgumentException e) {
-                PoisonLegacy.LOG.warn("No audio output for POISON FM: {}", e.getMessage());
-                Notifications.push("POISON FM", "no audio output device available", 0xFFFF2E55);
+                PoisonLegacy.LOG.warn("No audio output for XX FM: {}", e.getMessage());
+                Notifications.push("XX FM", "no audio output device available", 0xFFFF2E55);
                 break;
             } catch (Exception e) {
                 PoisonLegacy.LOG.warn("Could not play " + t.title, e);

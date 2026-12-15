@@ -25,7 +25,7 @@ import java.util.Random;
 import java.util.stream.Stream;
 
 /**
- * In-game music player. Plays the bundled POISON FM tracks (the same tracks the launcher
+ * In-game music player. Plays the bundled XX FM tracks (the same tracks the launcher
  * synthesizes) plus any .ogg / .wav you drop in &lt;game dir&gt;/poison/music. Audio runs on its own
  * thread straight to the sound card, independent of Minecraft's music volume, and a cheap
  * filter bank feeds the beat-reactive HUD glow.
@@ -78,7 +78,7 @@ public final class MusicPlayer {
                 double dur = td.length > 1 ? parseD(td[1]) : 0;
                 String res = "/assets/poison/music/" + kv[0];
                 String lrc = res.replaceFirst("\\.[^.]+$", ".lrc");
-                builtIn.add(new Track(td[0], "POISON FM", res, null, dur, parseLrc(MusicPlayer.class.getResourceAsStream(lrc))));
+                builtIn.add(new Track(td[0], "XX FM", res, null, dur, parseLrc(MusicPlayer.class.getResourceAsStream(lrc))));
             }
         } catch (Exception e) { PoisonClient.LOG.warn("music index", e); }
         List<Track> needLyrics = new ArrayList<>();
@@ -108,7 +108,7 @@ public final class MusicPlayer {
                     File f = t.file.toFile();
                     if (Lyrics.fetch(f, Lyrics.meta(f))) t.lyrics = conv(Lyrics.load(Lyrics.lrcFor(f)));
                 }
-            }, "POISON-lyrics");
+            }, "XX-lyrics");
             th.setDaemon(true);
             th.start();
         }
@@ -182,7 +182,7 @@ public final class MusicPlayer {
         if (!Modules.MUSIC.on() || TRACKS.isEmpty()) return;
         if (index < 0) { next(); return; }
         paused = !paused;
-        Notifications.push("POISON FM", paused ? "paused" : "▶ " + current(), 0xFFFF8A00);
+        Notifications.push("XX FM", paused ? "paused" : "▶ " + current(), 0xFFFF8A00);
     }
 
     public static void next() { change(1); }
@@ -213,7 +213,7 @@ public final class MusicPlayer {
 
     private static void start() {
         running = true;
-        thread = new Thread(MusicPlayer::loop, "POISON-FM");
+        thread = new Thread(MusicPlayer::loop, "XX-FM");
         thread.setDaemon(true);
         thread.start();
     }
@@ -224,22 +224,22 @@ public final class MusicPlayer {
             int i = index;
             if (i < 0 || i >= TRACKS.size()) return;
             Track t = TRACKS.get(i);
-            if (failures >= 3) { Notifications.push("POISON FM", "stopped after repeated errors", 0xFFFF2E55); running = false; paused = true; break; }
-            Notifications.push("POISON FM", "▶ " + t.title, 0xFFFF8A00);
+            if (failures >= 3) { Notifications.push("XX FM", "stopped after repeated errors", 0xFFFF2E55); running = false; paused = true; break; }
+            Notifications.push("XX FM", "▶ " + t.title, 0xFFFF8A00);
             try {
                 playOne(t);
                 failures = 0;
             } catch (IllegalArgumentException | javax.sound.sampled.LineUnavailableException e) {
                 // no usable audio output (no device, or it's held exclusively by another app)
-                PoisonClient.LOG.warn("No audio output for POISON FM: {}", e.getMessage());
-                Notifications.push("POISON FM", "no audio output device available", 0xFFFF2E55);
+                PoisonClient.LOG.warn("No audio output for XX FM: {}", e.getMessage());
+                Notifications.push("XX FM", "no audio output device available", 0xFFFF2E55);
                 running = false;
                 paused = true;
                 index = -1;
                 break;
             } catch (Exception e) {
                 PoisonClient.LOG.warn("Could not play {}", t.title, e);
-                Notifications.push("POISON FM", "can't play " + t.title, 0xFFFF2E55);
+                Notifications.push("XX FM", "can't play " + t.title, 0xFFFF2E55);
                 failures++;
                 try { Thread.sleep(500); } catch (InterruptedException ignored) { }
             }

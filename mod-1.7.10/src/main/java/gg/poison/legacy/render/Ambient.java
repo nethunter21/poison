@@ -43,6 +43,9 @@ public final class Ambient {
                 case "petals": VX[i] = Math.sin(t * 1.4 + ph) * 0.02 + 0.01; VZ[i] = Math.cos(t * 1.1 + ph) * 0.015; break;
                 case "embers": VX[i] += (RNG.nextDouble() - 0.5) * 0.002 * s60; VZ[i] += (RNG.nextDouble() - 0.5) * 0.002 * s60; VX[i] *= 0.97; VZ[i] *= 0.97; break;
                 case "orbs": VY[i] = Math.sin(t * 0.8 + ph) * 0.004; break;
+                case "bubbles": VX[i] = Math.sin(t * 2 + ph * 3) * 0.006; VZ[i] = Math.cos(t * 1.7 + ph * 2) * 0.006; break;
+                case "leaves": VX[i] = Math.sin(t * 1.1 + ph) * 0.025 + 0.012; VZ[i] = Math.cos(t * 0.9 + ph) * 0.02; break;
+                case "ash": VX[i] = Math.sin(t * 0.5 + ph) * 0.006 + 0.004; VZ[i] = Math.cos(t * 0.4 + ph) * 0.006; break;
                 default: break;
             }
             X[i] += VX[i] * s60; Y[i] += VY[i] * s60; Z[i] += VZ[i] * s60;
@@ -56,6 +59,7 @@ public final class Ambient {
                 float ph = PH[i], s = SZ[i];
                 if (st.equals("fireflies")) a *= 0.35f + 0.65f * (float) Math.max(0, Math.sin(t * 2.2 + ph * 7));
                 if (st.equals("embers")) a *= 0.6f + 0.4f * (float) Math.sin(t * 13 + ph * 9);
+                if (st.equals("sparkles")) a *= (float) Math.pow(Math.max(0, Math.sin(t * 3.1 + ph * 11)), 3);
                 if (a <= 0.01f) continue;
                 int c = COL[i];
                 if (pass == 0) {
@@ -69,7 +73,7 @@ public final class Ambient {
                 if (st.equals("coins")) {
                     double w = Math.abs(Math.cos(t * 4 + ph * 3));
                     Sprites.stretched(x, y, z, Sprites.ux * s * 1.2, Sprites.uy * s * 1.2, Sprites.uz * s * 1.2, s * (0.2 + w), core);
-                } else if (st.equals("petals")) {
+                } else if (st.equals("petals") || st.equals("leaves")) {
                     double w = Math.abs(Math.sin(t * 2.5 + ph * 4));
                     double ang = t * 1.5 + ph;
                     Sprites.stretched(x, y, z, Math.cos(ang) * s * 1.4, Math.sin(ang * 0.7) * s * 0.6, Math.sin(ang) * s * 1.4, s * (0.25 + 0.6 * w), core);
@@ -82,7 +86,7 @@ public final class Ambient {
     private static void spawn(int i, String st, double px, double py, double pz, boolean anywhere) {
         double a = RNG.nextDouble() * Math.PI * 2, r = Math.sqrt(RNG.nextDouble()) * R * 0.95;
         X[i] = px + Math.cos(a) * r; Z[i] = pz + Math.sin(a) * r;
-        boolean falls = st.equals("snow") || st.equals("petals") || st.equals("coins");
+        boolean falls = st.equals("snow") || st.equals("petals") || st.equals("coins") || st.equals("leaves") || st.equals("ash");
         Y[i] = st.equals("fireflies") ? py - 0.5 + RNG.nextDouble() * 4.5 : falls && !anywhere ? py + 6 + RNG.nextDouble() * 6 : st.equals("embers") && !anywhere ? py - 2 + RNG.nextDouble() * 2 : py - 1 + RNG.nextDouble() * 9;
         VX[i] = VY[i] = VZ[i] = 0;
         AGE[i] = 0; PH[i] = RNG.nextFloat() * 6.28f;
@@ -92,6 +96,10 @@ public final class Ambient {
             case "snow": COL[i] = 0xFFF2F8FF; SZ[i] = 0.035f + RNG.nextFloat() * 0.035f; VY[i] = -(0.012 + RNG.nextDouble() * 0.014); LIFE[i] = 30; break;
             case "petals": COL[i] = RNG.nextBoolean() ? 0xFFFF9EC7 : 0xFFFFC9DF; SZ[i] = 0.06f + RNG.nextFloat() * 0.03f; VY[i] = -(0.01 + RNG.nextDouble() * 0.008); LIFE[i] = 30; break;
             case "embers": COL[i] = RNG.nextBoolean() ? 0xFFFF7A1A : 0xFFFFB347; SZ[i] = 0.022f + RNG.nextFloat() * 0.02f; VY[i] = 0.01 + RNG.nextDouble() * 0.02; LIFE[i] = 4 + RNG.nextFloat() * 5; break;
+            case "bubbles": COL[i] = Theme.lerp(0xFF8FE8FF, Theme.accent(), RNG.nextFloat() * 0.3f); SZ[i] = 0.04f + RNG.nextFloat() * 0.05f; VY[i] = 0.008 + RNG.nextDouble() * 0.01; LIFE[i] = 8 + RNG.nextFloat() * 6; break;
+            case "sparkles": COL[i] = RNG.nextInt(3) == 0 ? Theme.accent() : 0xFFFFFFFF; SZ[i] = 0.03f + RNG.nextFloat() * 0.03f; LIFE[i] = 10; break;
+            case "leaves": { int[] lc = { 0xFF7BC74D, 0xFFE8A33A, 0xFFD9622B, 0xFFB8D44A }; COL[i] = lc[RNG.nextInt(4)]; SZ[i] = 0.07f + RNG.nextFloat() * 0.03f; VY[i] = -(0.012 + RNG.nextDouble() * 0.01); LIFE[i] = 30; break; }
+            case "ash": COL[i] = RNG.nextBoolean() ? 0xFF8A8A8A : 0xFF5A5A5A; SZ[i] = 0.02f + RNG.nextFloat() * 0.025f; VY[i] = -(0.004 + RNG.nextDouble() * 0.006); LIFE[i] = 30; break;
             case "coins": COL[i] = RNG.nextBoolean() ? 0xFFFFC233 : 0xFFFFDD77; SZ[i] = 0.06f; VY[i] = -(0.02 + RNG.nextDouble() * 0.02); LIFE[i] = 20; break;
             default: COL[i] = Theme.lerp(Theme.accent(), Theme.accent2(), RNG.nextFloat()); SZ[i] = 0.14f + RNG.nextFloat() * 0.18f; break;
         }

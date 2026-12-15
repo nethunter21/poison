@@ -241,7 +241,7 @@ public final class Menu {
 
     private void mods(float x, float y, float w, float h) {
         header(x, y, w, "Mods", Modules.ALL.size() + " mods · click a card to toggle · ⋯ for options");
-        searchBox(x + w - 170, y + 2, 166);
+        searchBox(x + w - 190, y + 2, 162);
         // category chips
         float cy = y + 34, cx = x;
         List<Category> cats = new ArrayList<Category>();
@@ -441,9 +441,9 @@ public final class Menu {
     private void locker(float x, float y, float w, float h) {
         header(x, y, w, "Locker", Catalog.ALL.size() + " cosmetics · all free · only you see them on your player");
         // enable toggle
-        ui.text("Show cosmetics", x + w - 110, y + 5, MUTED, 7, true);
-        toggle(x + w - 26, y + 3, Modules.COSMETICS.on(), "cos-on");
-        hit(x + w - 115, y, x + w, y + 16, b -> { Modules.COSMETICS.toggle(); ui.save(); ui.sound(); });
+        ui.text("Show cosmetics", x + w - 134, y + 5, MUTED, 7, true);
+        toggle(x + w - 50, y + 3, Modules.COSMETICS.on(), "cos-on");
+        hit(x + w - 139, y, x + w - 24, y + 16, b -> { Modules.COSMETICS.toggle(); ui.save(); ui.sound(); });
 
         float pw = Math.min(190, w * 0.34f), py = y + 34, ph = h - 34;
         // preview stage

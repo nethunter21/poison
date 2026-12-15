@@ -29,7 +29,25 @@ public class HeldItemRendererMixin {
     /** 1.7 animations: keep the swing while blocking (the classic block-hit look). */
     @ModifyArg(method = "renderArmHoldingItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/HeldItemRenderer;applyEquipAndSwingOffset(FF)V", ordinal = 2), index = 1)
     private float poison$blockHit(float swing) {
-        return Modules.OLD_ANIM.on() ? poison$swing : swing;
+        return Modules.OLD_ANIM.on() && Modules.OLD_BLOCKHIT.get() ? poison$swing : swing;
+    }
+
+    /** 1.7: the arm still swings while eating / drinking / using an item. */
+    @ModifyArg(method = "renderArmHoldingItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/HeldItemRenderer;applyEquipAndSwingOffset(FF)V", ordinal = 0), index = 1)
+    private float poison$useSwing0(float swing) { return Modules.OLD_ANIM.on() && Modules.OLD_USESWING.get() ? poison$swing : swing; }
+    @ModifyArg(method = "renderArmHoldingItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/HeldItemRenderer;applyEquipAndSwingOffset(FF)V", ordinal = 1), index = 1)
+    private float poison$useSwing1(float swing) { return Modules.OLD_ANIM.on() && Modules.OLD_USESWING.get() ? poison$swing : swing; }
+    /** 1.7: bow draw keeps the swing too. */
+    @ModifyArg(method = "renderArmHoldingItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/HeldItemRenderer;applyEquipAndSwingOffset(FF)V", ordinal = 3), index = 1)
+    private float poison$useSwing3(float swing) { return Modules.OLD_ANIM.on() && Modules.OLD_USESWING.get() ? poison$swing : swing; }
+
+    /** Held Item: user offset + size, applied right before the item is drawn. */
+    @Inject(method = "renderArmHoldingItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformation$Mode;)V"))
+    private void poison$heldItem(float tickDelta, CallbackInfo ci) {
+        if (!Modules.HELD_ITEM.on()) return;
+        GlStateManager.translate(Modules.HELD_X.f(), Modules.HELD_Y.f(), -Modules.HELD_Z.f());
+        float sc = Modules.HELD_SCALE.f();
+        GlStateManager.scale(sc, sc, sc);
     }
 
     /** Sword block styles. */

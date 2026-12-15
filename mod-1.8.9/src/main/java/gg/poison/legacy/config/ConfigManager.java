@@ -67,7 +67,7 @@ public final class ConfigManager {
                 JsonObject eq = cfg.getAsJsonObject("equipped");
                 if (eq.has("knife")) Modules.KNIFE_SKIN.fromJson(eq.get("knife"));
             }
-            PoisonLegacy.LOG.info("Imported POISON launcher config ({})", stamp);
+            PoisonLegacy.LOG.info("Imported XX launcher config ({})", stamp);
         } catch (Exception ex) {
             PoisonLegacy.LOG.warn("Could not import launcher config", ex);
         }

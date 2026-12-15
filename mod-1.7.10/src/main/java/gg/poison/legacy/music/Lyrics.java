@@ -139,8 +139,8 @@ public final class Lyrics {
         HttpURLConnection c = (HttpURLConnection) new URL("https://lrclib.net/api" + path).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(12000);
-        c.setRequestProperty("User-Agent", "POISON-Client/1.6");
-        c.setRequestProperty("Lrclib-Client", "POISON-Client/1.6");
+        c.setRequestProperty("User-Agent", "XX-Client/2.0");
+        c.setRequestProperty("Lrclib-Client", "XX-Client/2.0");
         int code = c.getResponseCode();
         if (code == 404) return null;
         if (code != 200) throw new IllegalStateException("lyrics service answered " + code);
@@ -189,7 +189,7 @@ public final class Lyrics {
             sb.append("[ti:").append(m.title).append("]\n[ar:").append(m.artist).append("]\n");
             if (synced != null) sb.append(synced).append('\n');
             else {
-                sb.append("[re:POISON auto-spread]\n");
+                sb.append("[re:XX auto-spread]\n");
                 String[] lines = plain.split("\r?\n");
                 List<String> keep = new ArrayList<String>();
                 for (String l : lines) if (!l.trim().isEmpty()) keep.add(l.trim());

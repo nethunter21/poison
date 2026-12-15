@@ -59,11 +59,14 @@ public final class Modules {
 
     // ---------------- WORLD ----------------
     public static final Module SKYBOX = m("skybox", "Custom Sky", WORLD, true, "Replaces the sky with a hand-made animated skybox. Costs ~0 FPS.");
-    public static final Setting.Mode SKY_STYLE = SKYBOX.add(new Setting.Mode("style", "Sky", "aurora", "aurora", "nebula", "sunset", "synthwave", "deep", "matrix"));
+    public static final Setting.Mode SKY_STYLE = SKYBOX.add(new Setting.Mode("style", "Sky", "aurora", "aurora", "nebula", "sunset", "synthwave", "deep", "matrix", "galaxy", "bloodmoon", "daylight", "dawn", "candy", "void", "storm", "frost"));
     public static final Setting.Num SKY_SPEED = SKYBOX.add(new Setting.Num("speed", "Drift speed", 1, 0, 3, 0.1));
     public static final Setting.Bool SKY_STARS = SKYBOX.add(new Setting.Bool("stars", "Stars", true));
+    public static final Module FULLBRIGHT = m("fullbright", "Fullbright", WORLD, false, "See clearly in dark places (brightness only).");
+    public static final Module WEATHER = m("weather", "Weather", WORLD, false, "Client-side weather, visual only.");
+    public static final Setting.Mode WEATHER_TYPE = WEATHER.add(new Setting.Mode("type", "Weather", "clear", "clear", "rain", "thunder"));
     public static final Module PARTICLES = m("particles", "World Particles", WORLD, true, "Ambient particles drifting around you.");
-    public static final Setting.Mode PARTICLE_STYLE = PARTICLES.add(new Setting.Mode("style", "Style", "fireflies", "fireflies", "snow", "petals", "embers", "coins", "orbs"));
+    public static final Setting.Mode PARTICLE_STYLE = PARTICLES.add(new Setting.Mode("style", "Style", "fireflies", "fireflies", "snow", "petals", "embers", "coins", "orbs", "bubbles", "sparkles", "leaves", "ash"));
     public static final Setting.Num PARTICLE_DENSITY = PARTICLES.add(new Setting.Num("density", "Density", 1, 0.2, 3, 0.1));
 
     // ---------------- EFFECTS ----------------
@@ -84,6 +87,11 @@ public final class Modules {
     // ---------------- ANIMATIONS ----------------
     public static final Module OLD_ANIM = m("old17", "1.7 Animations", ANIM, true, "Block-hit while swinging, plus block styles.");
     public static final Setting.Mode BLOCK_STYLE = OLD_ANIM.add(new Setting.Mode("style", "Block style", "1.7", "1.7", "exhibition", "slide", "spin", "push", "swank"));
+    public static final Module HELD_ITEM = m("helditem", "Held Item", ANIM, false, "Move and resize the item in your hand (first person).");
+    public static final Setting.Num HELD_X = HELD_ITEM.add(new Setting.Num("x", "Left / right", 0, -1, 1, 0.02));
+    public static final Setting.Num HELD_Y = HELD_ITEM.add(new Setting.Num("y", "Up / down", 0, -1, 1, 0.02));
+    public static final Setting.Num HELD_Z = HELD_ITEM.add(new Setting.Num("z", "Forward / back", 0, -1, 1, 0.02));
+    public static final Setting.Num HELD_SCALE = HELD_ITEM.add(new Setting.Num("scale", "Size", 1, 0.4, 1.6, 0.02, "x"));
     public static final Module BUTTERFLY = m("butterfly", "Butterfly Knife", ANIM, true, "Every sword becomes an animated balisong. Visual only. R = flip, I = inspect.");
     public static final Setting.Mode KNIFE_SKIN = BUTTERFLY.add(new Setting.Mode("skin", "Skin", "knife_genesis",
             "knife_genesis", "knife_fade", "knife_sapphire", "knife_bull", "knife_bear", "knife_ledger", "knife_poison", "knife_hash", "knife_moon"));
@@ -99,7 +107,7 @@ public final class Modules {
     public static final Setting.Bool ZOOM_SMOOTH = ZOOM.add(new Setting.Bool("smooth", "Smooth", true));
 
     // ---------------- HUD ----------------
-    public static final Module WATERMARK = m("watermark", "Watermark", HUD, true, "Glowing POISON watermark.");
+    public static final Module WATERMARK = m("watermark", "Watermark", HUD, true, "Glowing XX watermark.");
     public static final Setting.Mode WATERMARK_STYLE = WATERMARK.add(new Setting.Mode("style", "Style", "glow", "glow", "box", "minimal"));
     public static final Module INFO_BAR = m("infobar", "Info Bar", HUD, true, "Top bar: ping, server, TPS, name, clock.");
     public static final Module MUSIC_CARD = m("musiccard", "Music Card", HUD, true, "Now-playing card with spinning vinyl and progress.");
@@ -120,10 +128,10 @@ public final class Modules {
     public static final Module ARMOR = m("armor", "Armor Status", HUD, true, "Armor + held item durability.");
     public static final Module CROSSHAIR = m("crosshair", "Custom Crosshair", HUD, true, "Glowing custom crosshair.");
     public static final Setting.Mode CROSSHAIR_STYLE = CROSSHAIR.add(new Setting.Mode("style", "Style", "cross-dot", "cross", "cross-dot", "circle", "diamond"));
-    public static final Module NOW_PLAYING = m("nowplaying", "Now Playing", HUD, true, "Current POISON FM track.");
+    public static final Module NOW_PLAYING = m("nowplaying", "Now Playing", HUD, true, "Current XX FM track.");
 
     // ---------------- MUSIC ----------------
-    public static final Module MUSIC_PLAYER = m("musicplayer", "Music Player", Category.MUSIC, true, "POISON FM + your own .ogg/.wav files. Keys: [ ] \\");
+    public static final Module MUSIC_PLAYER = m("musicplayer", "Music Player", Category.MUSIC, true, "XX FM + your own .ogg/.wav files. Keys: [ ] \\");
     public static final Setting.Num MUSIC_VOLUME = MUSIC_PLAYER.add(new Setting.Num("volume", "Volume", 0.6, 0, 1, 0.01));
     public static final Setting.Bool MUSIC_SHUFFLE = MUSIC_PLAYER.add(new Setting.Bool("shuffle", "Shuffle", false));
     public static final Setting.Bool MUSIC_AUTOPLAY = MUSIC_PLAYER.add(new Setting.Bool("autoplay", "Autoplay on join", false));
@@ -140,7 +148,7 @@ public final class Modules {
     public static final Module NOTIFS = m("notifs", "Notifications", UTIL, true, "Toast when a module is toggled.");
 
     // ---------------- PERFORMANCE ----------------
-    public static final Module PERFORMANCE = m("performance", "Performance", PERF, true, "Scales every POISON effect to your PC. Low keeps 100+ FPS on weak laptops.");
+    public static final Module PERFORMANCE = m("performance", "Performance", PERF, true, "Scales every XX effect to your PC. Low keeps 100+ FPS on weak laptops.");
     public static final Setting.Mode QUALITY = PERFORMANCE.add(new Setting.Mode("quality", "Effects quality", "high", "low", "medium", "high", "ultra"));
     public static final Setting.Bool FPS_LIMIT_MENU = PERFORMANCE.add(new Setting.Bool("menufps", "30 FPS in menus", true));
     public static final Setting.Bool PAUSE_FX_UNFOCUSED = PERFORMANCE.add(new Setting.Bool("unfocused", "Pause effects when tabbed out", true));

@@ -42,6 +42,9 @@ public final class Gl {
 
     public static void lighting(boolean on) { if (on) GlStateManager.enableLighting(); else GlStateManager.disableLighting(); }
 
+    public static void noBlend() { GlStateManager.disableBlend(); }
+    public static void color(float r, float g, float b, float a) { GlStateManager.color(r, g, b, a); }
+
     public static void push() { GlStateManager.pushMatrix(); }
     public static void pop() { GlStateManager.popMatrix(); }
     public static void translate(double x, double y, double z) { GlStateManager.translate(x, y, z); }

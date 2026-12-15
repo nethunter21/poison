@@ -30,6 +30,13 @@ public class GameRendererMixin {
         com.mojang.blaze3d.platform.GlStateManager.clearColor(fogRed, fogGreen, fogBlue, 0f);
     }
 
+    /** Smooth sneak: camera eye height only. */
+    @org.spongepowered.asm.mixin.injection.Redirect(method = "transformCamera", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getEyeHeight()F"))
+    private float poison$smoothSneak(net.minecraft.entity.Entity e) {
+        float h = e.getEyeHeight();
+        return e == net.minecraft.client.MinecraftClient.getInstance().player ? gg.poison.legacy.render.Sneak.eye(h) : h;
+    }
+
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void poison$zoom(float tickDelta, boolean changingFov, CallbackInfoReturnable<Float> cir) {
         float z = PoisonLegacy.zoomFactor();

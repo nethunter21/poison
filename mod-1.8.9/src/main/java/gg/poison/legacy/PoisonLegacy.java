@@ -15,7 +15,7 @@ import org.apache.logging.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 
 public class PoisonLegacy implements ClientModInitializer {
-    public static final Logger LOG = LogManager.getLogger("POISON");
+    public static final Logger LOG = LogManager.getLogger("XX CLIENT");
     // default keys (no vanilla 1.8.9 conflicts): RShift menu, R flip, I inspect, Z zoom, [ ] \ music
     private static final int[] KEYS = { Keyboard.KEY_RSHIFT, Keyboard.KEY_R, Keyboard.KEY_I, Keyboard.KEY_LBRACKET, Keyboard.KEY_RBRACKET, Keyboard.KEY_BACKSLASH };
     private static final boolean[] DOWN = new boolean[KEYS.length];
@@ -29,7 +29,7 @@ public class PoisonLegacy implements ClientModInitializer {
     public void onInitializeClient() {
         ConfigManager.load();
         MusicPlayer.scan();
-        LOG.info("POISON 1.8.9 client initialised: {} modules, {} tracks", Modules.ALL.size(), MusicPlayer.count());
+        LOG.info("XX 1.8.9 client initialised: {} modules, {} tracks", Modules.ALL.size(), MusicPlayer.count());
     }
 
     private static float now() { return System.nanoTime() / 1_000_000_000f; }
@@ -41,10 +41,15 @@ public class PoisonLegacy implements ClientModInitializer {
         return edge;
     }
 
+    private static float savedGamma = -1;
+
     /** Called at the end of every client tick. */
     public static void tick() {
         MinecraftClient mc = MinecraftClient.getInstance();
         ConfigManager.tick();
+        // Fullbright: lift gamma while on, restore the player's own value after
+        if (Modules.FULLBRIGHT.on()) { if (savedGamma < 0) savedGamma = mc.options.gamma; mc.options.gamma = 12f; }
+        else if (savedGamma >= 0) { mc.options.gamma = savedGamma; savedGamma = -1; }
         boolean inGame = mc.currentScreen == null;
         boolean[] e = new boolean[KEYS.length];
         for (int i = 0; i < KEYS.length; i++) e[i] = pressed(i) && inGame;
@@ -65,7 +70,7 @@ public class PoisonLegacy implements ClientModInitializer {
         if (mc.player == null) { joined = false; return; }
         if (!joined) {
             joined = true;
-            Notifications.push("POISON", "client loaded · Right Shift = menu", gg.poison.legacy.util.Theme.accent());
+            Notifications.push("XX CLIENT", "client loaded · Right Shift = menu", gg.poison.legacy.util.Theme.accent());
             if (Modules.MUSIC_PLAYER.on() && Modules.MUSIC_AUTOPLAY.get() && MusicPlayer.current() == null) MusicPlayer.next();
         }
         WorldFx.tick();

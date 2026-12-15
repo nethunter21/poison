@@ -39,7 +39,7 @@ public final class Notifications {
                 Toast t = TOASTS.get(i);
                 float age = (now - t.t) / 1000f;
                 float a = Math.min(1, age / 0.15f) * Math.min(1, (2.2f - age) / 0.3f);
-                String msg = t.title.equals("POISON FM") || t.title.startsWith("☠") || t.title.equals("HODL") ? t.body : t.title + " " + t.body;
+                String msg = t.title.equals("XX FM") || t.title.startsWith("☠") || t.title.equals("HODL") ? t.body : t.title + " " + t.body;
                 int w = gg.poison.client.render.G2D.fw(msg, false) + 22, h = 12;
                 int x = sw / 2 - w / 2;
                 int yy = (int) (y + (1 - Math.min(1, age / 0.15f)) * 6);

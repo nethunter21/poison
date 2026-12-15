@@ -17,4 +17,14 @@ public abstract class WorldMixin {
     private void poison$time(CallbackInfoReturnable<Long> cir) {
         if (isClient && Modules.TIME_CHANGER.on()) cir.setReturnValue((long) (Modules.TIME.get() * 24000));
     }
+
+    @Inject(method = "getRainGradient", at = @At("HEAD"), cancellable = true)
+    private void poison$rain(float delta, CallbackInfoReturnable<Float> cir) {
+        if (isClient && Modules.WEATHER.on()) cir.setReturnValue(Modules.WEATHER_TYPE.is("clear") ? 0f : 1f);
+    }
+
+    @Inject(method = "getThunderGradient", at = @At("HEAD"), cancellable = true)
+    private void poison$thunder(float delta, CallbackInfoReturnable<Float> cir) {
+        if (isClient && Modules.WEATHER.on()) cir.setReturnValue(Modules.WEATHER_TYPE.is("thunder") ? 1f : 0f);
+    }
 }

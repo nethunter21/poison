@@ -24,6 +24,18 @@ public abstract class HeldItemRendererMixin {
     @Inject(method = "renderArmHoldingItem", at = @At("RETURN"))
     private void poison$fpEnd(float tickDelta, CallbackInfo ci) { poison$firstPerson = false; }
 
+    /** Held Item: user offset + size around each first-person item draw. */
+    @org.spongepowered.asm.mixin.injection.Redirect(method = "renderArmHoldingItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/HeldItemRenderer;method_5731(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;I)V"))
+    private void poison$heldItem(HeldItemRenderer self, LivingEntity entity, ItemStack stack, int pass) {
+        if (!Modules.HELD_ITEM.on()) { self.method_5731(entity, stack, pass); return; }
+        org.lwjgl.opengl.GL11.glPushMatrix();
+        org.lwjgl.opengl.GL11.glTranslatef(Modules.HELD_X.f(), Modules.HELD_Y.f(), -Modules.HELD_Z.f());
+        float sc = Modules.HELD_SCALE.f();
+        org.lwjgl.opengl.GL11.glScalef(sc, sc, sc);
+        self.method_5731(entity, stack, pass);
+        org.lwjgl.opengl.GL11.glPopMatrix();
+    }
+
     /** renderItem(entity, stack, renderPass) */
     @Inject(method = "method_5731", at = @At("HEAD"), cancellable = true)
     private void poison$item(LivingEntity entity, ItemStack stack, int pass, CallbackInfo ci) {

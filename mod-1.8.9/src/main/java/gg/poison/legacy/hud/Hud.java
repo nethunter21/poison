@@ -73,7 +73,7 @@ public final class Hud {
 
     private static int watermark(float g) {
         String style = Modules.WATERMARK_STYLE.get();
-        String name = "POISON";
+        String name = "XX CLIENT";
         if (style.equals("box")) {
             String info = " | b1.5.0 | " + MinecraftClient.getCurrentFps() + " fps | " + new SimpleDateFormat("HH:mm").format(new Date());
             int w = R2D.width(name) + R2D.width(info) + 10;

@@ -19,7 +19,9 @@
     "LivingEntityRendererMixin",
     "MinecraftClientMixin",
     "MouseMixin",
-    "SkyRenderingMixin"
+    "SkyRenderingMixin",
+    "WorldMixin",
+    "SimpleOptionAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

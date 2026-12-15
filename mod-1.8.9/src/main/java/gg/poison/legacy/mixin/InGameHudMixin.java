@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class InGameHudMixin {
     /** Motion blur before any HUD element so the HUD stays sharp. */
     @Inject(method = "render", at = @At("HEAD"))
-    private void poison$blur(float tickDelta, CallbackInfo ci) { MotionBlur.apply(); }
+    private void poison$blur(float tickDelta, CallbackInfo ci) { MotionBlur.apply(net.minecraft.client.MinecraftClient.getCurrentFps()); }
 
     @Inject(method = "render", at = @At("TAIL"))
     private void poison$hud(float tickDelta, CallbackInfo ci) { Hud.render(); }
