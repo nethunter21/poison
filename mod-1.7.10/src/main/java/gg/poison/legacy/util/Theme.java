@@ -5,19 +5,9 @@ import gg.poison.legacy.music.MusicPlayer;
 
 /** Live client colours driven by the Theme module (and the music, when beat sync is on). */
 public final class Theme {
-    public static final int BG = 0xD80E0914, TEXT = 0xFFFFF6EC, MUTED = 0xFFA3958A;
+    public static final int BG = 0xE6050507, TEXT = 0xFFFFF6EC, MUTED = 0xFFA3958A;
 
-    private static int[] pair() {
-        String m = Modules.THEME_MODE.get();
-        if (m.equals("toxic")) return new int[] { 0xFF7CFF00, 0xFF00FFC8 };
-        if (m.equals("vapor")) return new int[] { 0xFFA855F7, 0xFF16C8FF };
-        if (m.equals("gold")) return new int[] { 0xFFFFD23F, 0xFFFF8A00 };
-        if (m.equals("blood")) return new int[] { 0xFFFF1744, 0xFFFF6A3D };
-        if (m.equals("ice")) return new int[] { 0xFF7DD3FC, 0xFFA5B4FC };
-        if (m.equals("rainbow")) return new int[] { wave(0, 1f), wave(6, 1f) };
-        if (m.equals("poison")) return new int[] { 0xFFFF8A00, 0xFFFF2E88 };
-        return new int[] { 0xFF4DFFB4, 0xFF1ED98F }; // mint
-    }
+    private static int[] pair() { return gg.poison.legacy.gui.Palette.pair(Modules.THEME_MODE.get()); }
 
     public static int accent() { return pair()[0]; }
     public static int accent2() { return pair()[1]; }

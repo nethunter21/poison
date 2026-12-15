@@ -23,7 +23,9 @@ public abstract class LivingEntityRendererMixin {
     @Inject(method = "renderModel", at = @At("TAIL"))
     private void poison$selfChams(LivingEntity entity, float f, float g, float h, float i, float j, float k, CallbackInfo ci) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!Modules.SELF_CHAMS.on() || entity != mc.field_3805 || mc.options.perspective == 0) return;
+        if (entity != mc.field_3805) return;
+        gg.poison.legacy.cosmetics.Wardrobe.render(entity, this.model, g, h);
+        if (!Modules.SELF_CHAMS.on() || mc.options.perspective == 0) return;
         String st = Modules.SELF_CHAMS_MODE.get();
         int c = st.equals("rainbow") ? Theme.wave(0, 2f) : Theme.accent();
         float pulse = st.equals("pulse") ? 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 200.0) : 0.8f;

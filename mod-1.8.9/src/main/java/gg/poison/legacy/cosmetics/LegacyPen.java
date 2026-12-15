@@ -54,7 +54,7 @@ public final class LegacyPen extends Pen {
         Gl.depth(true, true);
         GL11.glShadeModel(GL11.GL_FLAT);
         Gl.end();
-        if (light) GL11.glEnable(GL11.GL_LIGHTING);
+        if (light) Gl.lighting(true);
         ns = ng = 0;
     }
 

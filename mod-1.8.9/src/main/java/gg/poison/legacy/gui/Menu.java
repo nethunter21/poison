@@ -452,7 +452,9 @@ public final class Menu {
         ui.blob(x + pw / 2, py + ph - 26, pw * 0.4f, a(a2, 40));
         ui.round(x + pw / 2 - pw * 0.32f, py + ph - 30, x + pw / 2 + pw * 0.32f, py + ph - 24, 3, a(a1, 50));
         if (!draggingPlayer) playerYaw += 0.35f;
-        ui.player(x + pw / 2, py + ph - 28, ph * 0.52f, playerYaw, -8);
+        ui.scissor(x, py, x + pw, py + ph);
+        ui.player(x + pw / 2, py + ph - 28, ph * 0.46f, playerYaw, -8);
+        ui.noScissor();
         ui.center("drag to rotate", x + pw / 2, py + 8, DIM, 6, false);
         hit(x, py, x + pw, py + ph, b -> { draggingPlayer = true; lastMx = mx; });
 
@@ -548,8 +550,8 @@ public final class Menu {
     private void themes(float x, float y, float w, float h) {
         header(x, y, w, "Themes", "Full black UI, glowing accents. Applies to the HUD, menus, effects and the launcher.");
         float gy = y + 36;
-        int cols = Math.max(3, (int) (w / 120));
-        float gap = 7, tw = (w - gap * (cols - 1)) / cols, th = 54;
+        int cols = Math.max(3, (int) (w / 110));
+        float gap = 6, tw = (w - gap * (cols - 1)) / cols, th = 40;
         String cur = Modules.THEME_MODE.get();
         for (int i = 0; i < Palette.IDS.length; i++) {
             final String id = Palette.IDS[i];
@@ -561,7 +563,7 @@ public final class Menu {
             ui.round(tx, ty, tx + tw, ty + th, 8, 0xFF07070A);
             ui.blob(tx + tw * 0.3f, ty + th * 0.55f, th * 0.7f, a(p[0], 70));
             ui.blob(tx + tw * 0.75f, ty + th * 0.45f, th * 0.6f, a(p[1], 60));
-            ui.hgrad(tx + 10, ty + th - 14, tx + tw - 10, ty + th - 11, p[0], p[1]);
+            ui.hgrad(tx + 10, ty + th - 11, tx + tw - 10, ty + th - 8.5f, p[0], p[1]);
             ui.text(Palette.NAMES[i], tx + 10, ty + 9, TEXT, 8, true);
             if (sel) { ui.pill(tx + tw - 36, ty + 8, tx + tw - 8, ty + 18, p[0]); ui.center("ACTIVE", tx + tw - 22, ty + 10.3f, 0xFF0A0A0E, 5.2f, true); }
             hit(tx, ty, tx + tw, ty + th, b -> { Modules.THEME_MODE.set(id); ui.save(); ui.sound(); });
@@ -712,6 +714,7 @@ public final class Menu {
     /** keyCode is the platform key; esc/back flags are resolved by the screen. Returns true to close. */
     public boolean key(char chr, int keyCode, boolean esc, boolean backspace, boolean closeKey) {
         if (binding && page != null) {
+            if (keyCode == -2) return false; // typed character event, the key event does the binding
             page.key = esc ? -1 : keyCode;
             binding = false;
             ui.save();

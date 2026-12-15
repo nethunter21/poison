@@ -5,20 +5,7 @@ public final class Colors {
     public static final int BG = 0xC80E0914, BG2 = 0xE6140C1C, TEXT = 0xFFFFF6EC, MUTED = 0xFFA3958A;
 
     /** Theme colours (driven by the Theme module). */
-    private static int[] pair() {
-        String m = gg.poison.client.module.Modules.THEME_MODE.get();
-        return switch (m) {
-            case "mint" -> new int[] { 0xFF4DFFB4, 0xFF1ED98F };
-            case "toxic" -> new int[] { 0xFF7CFF00, 0xFF00FFC8 };
-            case "vapor" -> new int[] { 0xFFA855F7, 0xFF16C8FF };
-            case "gold" -> new int[] { 0xFFFFD23F, 0xFFFF8A00 };
-            case "blood" -> new int[] { 0xFFFF1744, 0xFFFF6A3D };
-            case "ice" -> new int[] { 0xFF7DD3FC, 0xFFA5B4FC };
-            case "rainbow" -> new int[] { wave(0, 1f), wave(6, 1f) };
-            case "poison" -> new int[] { 0xFFFF8A00, 0xFFFF2E88 };
-            default -> new int[] { 0xFF4DFFB4, 0xFF1ED98F };
-        };
-    }
+    private static int[] pair() { return gg.poison.client.gui.Palette.pair(gg.poison.client.module.Modules.THEME_MODE.get()); }
     public static int accent() { return pair()[0]; }
     public static int accent2() { return pair()[1]; }
 

@@ -1,7 +1,6 @@
 package gg.poison.client;
 
 import gg.poison.client.config.ConfigManager;
-import gg.poison.client.gui.ClickGuiScreen;
 import gg.poison.client.hud.Hud;
 import gg.poison.client.hud.Notifications;
 import gg.poison.client.knife.KnifeAnimator;
@@ -93,7 +92,7 @@ public class PoisonClient implements ClientModInitializer {
             }
             if (down) KEY_DOWN.add(mod); else KEY_DOWN.remove(mod);
         }
-        while (menuKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new ClickGuiScreen());
+        while (menuKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new gg.poison.client.gui.XxScreen());
         while (musicNext.wasPressed()) MusicPlayer.next();
         while (musicPrev.wasPressed()) MusicPlayer.prev();
         while (musicPause.wasPressed()) MusicPlayer.togglePause();

@@ -20,7 +20,7 @@ public final class Modules {
 
     // ---------------- RENDER ----------------
     public static final Module THEME = m("theme", "Theme", RENDER, true, "Client colour scheme for every glow, HUD and menu.");
-    public static final Setting.Mode THEME_MODE = THEME.add(new Setting.Mode("mode", "Scheme", "mint", "mint", "poison", "toxic", "vapor", "gold", "blood", "ice", "rainbow"));
+    public static final Setting.Mode THEME_MODE = THEME.add(new Setting.Mode("mode", "Scheme", "xx", gg.poison.client.gui.Palette.IDS));
     public static final Setting.Mode HUD_LAYOUT = THEME.add(new Setting.Mode("layout", "HUD layout", "mint", "mint", "classic"));
     public static final Setting.Num GLOW = THEME.add(new Setting.Num("glow", "Glow intensity", 1, 0, 2, 0.05));
     public static final Module SCREEN_GLOW = m("screenglow", "Screen Glow", RENDER, true, "Neon vignette around the screen edges, pulses with the music.");
@@ -30,6 +30,17 @@ public final class Modules {
     public static final Setting.Num ITEM_GLOW_AMOUNT = ITEM_GLOW.add(new Setting.Num("amount", "Intensity", 0.55, 0.1, 1, 0.05));
     public static final Module BLOCK_OUTLINE = m("outline", "Block Outline", RENDER, true, "Glowing outline + fill on the block you look at.");
     public static final Setting.Bool OUTLINE_FILL = BLOCK_OUTLINE.add(new Setting.Bool("fill", "Fill", true));
+
+    // ---------------- COSMETICS (locker) ----------------
+    public static final Module COSMETICS = m("cosmetics", "Cosmetics", COSMETIC, true, "Your locker: capes, wings, hats, halos, auras and pets. All free, only on your own player.");
+    public static final Setting.Mode COS_CAPE = COSMETICS.add(new Setting.Mode("cape", "Cape", "xx", gg.poison.client.cosmetics.Catalog.options(gg.poison.client.cosmetics.Catalog.Slot.CAPE)));
+    public static final Setting.Mode COS_HAT = COSMETICS.add(new Setting.Mode("hat", "Hat", "none", gg.poison.client.cosmetics.Catalog.options(gg.poison.client.cosmetics.Catalog.Slot.HAT)));
+    public static final Setting.Mode COS_FACE = COSMETICS.add(new Setting.Mode("face", "Face", "none", gg.poison.client.cosmetics.Catalog.options(gg.poison.client.cosmetics.Catalog.Slot.FACE)));
+    public static final Setting.Mode COS_HALO = COSMETICS.add(new Setting.Mode("halo", "Halo", "none", gg.poison.client.cosmetics.Catalog.options(gg.poison.client.cosmetics.Catalog.Slot.HALO)));
+    public static final Setting.Mode COS_WINGS = COSMETICS.add(new Setting.Mode("wings", "Wings", "none", gg.poison.client.cosmetics.Catalog.options(gg.poison.client.cosmetics.Catalog.Slot.WINGS)));
+    public static final Setting.Mode COS_BACK = COSMETICS.add(new Setting.Mode("back", "Back", "none", gg.poison.client.cosmetics.Catalog.options(gg.poison.client.cosmetics.Catalog.Slot.BACK)));
+    public static final Setting.Mode COS_AURA = COSMETICS.add(new Setting.Mode("aura", "Aura", "none", gg.poison.client.cosmetics.Catalog.options(gg.poison.client.cosmetics.Catalog.Slot.AURA)));
+    public static final Setting.Mode COS_PET = COSMETICS.add(new Setting.Mode("pet", "Pet", "none", gg.poison.client.cosmetics.Catalog.options(gg.poison.client.cosmetics.Catalog.Slot.PET)));
 
     // ---------------- WORLD ----------------
     public static final Module SKYBOX = m("skybox", "Custom Sky", WORLD, true, "Hand-made animated skies (overworld). Generated once, drawn as one textured dome.");
@@ -43,7 +54,7 @@ public final class Modules {
     // ---------------- EFFECTS (self-only / feedback on your own hits) ----------------
     public static final Module JUMP_CIRCLES = m("jumpcircles", "Jump Circles", FX, true, "Glowing rings expand on the ground where you jump.");
     public static final Setting.Num JUMP_SIZE = JUMP_CIRCLES.add(new Setting.Num("size", "Size", 1.4, 0.5, 3, 0.1));
-    public static final Module CHINA_HAT = m("chinahat", "China Hat", FX, true, "Gradient glow cone above your head (F5).");
+    public static final Module CHINA_HAT = m("chinahat", "China Hat", FX, false, "Gradient glow cone above your head (F5).");
     public static final Setting.Num HAT_SIZE = CHINA_HAT.add(new Setting.Num("size", "Size", 0.6, 0.3, 1.2, 0.05));
     public static final Module TRAILS = m("trail", "Trails", FX, true, "Glowing ribbon trail behind you.").bind(78 /* N */);
     public static final Setting.Num TRAIL_LENGTH = TRAILS.add(new Setting.Num("length", "Length", 40, 10, 120, 5));
@@ -59,7 +70,7 @@ public final class Modules {
     public static final Setting.Num MB_STRENGTH = MOTION_BLUR.add(new Setting.Num("trail", "Strength", 0.55, 0.05, 0.92, 0.01));
     public static final Setting.Bool MB_FPS_SCALE = MOTION_BLUR.add(new Setting.Bool("fpsscale", "FPS independent", true));
 
-    public static final Module SELF_CHAMS = m("selfchams", "Self Chams", RENDER, true, "Glow fill + outline on your own player in third person. Self only.").bind(72 /* H */);
+    public static final Module SELF_CHAMS = m("selfchams", "Self Chams", RENDER, false, "Glow fill + outline on your own player in third person. Self only.").bind(72 /* H */);
     public static final Setting.Mode SELF_CHAMS_STYLE = SELF_CHAMS.add(new Setting.Mode("style", "Style", "both", "both", "fill", "outline"));
     public static final Setting.Color SELF_CHAMS_COLOR = SELF_CHAMS.add(new Setting.Color("color", "Color", 0xFFA855F7));
 

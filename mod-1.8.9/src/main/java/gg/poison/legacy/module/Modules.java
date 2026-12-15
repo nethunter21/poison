@@ -35,7 +35,7 @@ public final class Modules {
     public static final Module ITEM_GLOW = m("itemglow", "Item Glow", RENDER, true, "Your held items glow like neon crystal.").bind(34 /* G */);
     public static final Setting.Num ITEM_GLOW_AMOUNT = ITEM_GLOW.add(new Setting.Num("amount", "Intensity", 0.55, 0.1, 1, 0.05));
 
-    public static final Module SELF_CHAMS = m("selfchams", "Self Chams", RENDER, true, "Glow shell on your own player in third person. Self only.").bind(35 /* H */);
+    public static final Module SELF_CHAMS = m("selfchams", "Self Chams", RENDER, false, "Glow shell on your own player in third person. Self only.").bind(35 /* H */);
     public static final Setting.Mode SELF_CHAMS_MODE = SELF_CHAMS.add(new Setting.Mode("mode", "Style", "glow", "glow", "rainbow", "pulse"));
 
     public static final Module BLOCK_OUTLINE = m("outline", "Block Outline", RENDER, true, "Glowing outline + fill on the block you look at.");
@@ -69,7 +69,7 @@ public final class Modules {
     // ---------------- EFFECTS ----------------
     public static final Module JUMP_CIRCLES = m("jumpcircles", "Jump Circles", FX, true, "Glowing rings expand on the ground where you jump.");
     public static final Setting.Num JUMP_SIZE = JUMP_CIRCLES.add(new Setting.Num("size", "Size", 1.4, 0.5, 3, 0.1));
-    public static final Module CHINA_HAT = m("chinahat", "China Hat", FX, true, "Gradient glow cone above your head (F5).");
+    public static final Module CHINA_HAT = m("chinahat", "China Hat", FX, false, "Gradient glow cone above your head (F5).");
     public static final Setting.Num HAT_SIZE = CHINA_HAT.add(new Setting.Num("size", "Size", 0.6, 0.3, 1.2, 0.05));
     public static final Module TRAILS = m("trail", "Trails", FX, true, "Glowing ribbon trail behind you.").bind(49 /* N */);
     public static final Setting.Num TRAIL_LENGTH = TRAILS.add(new Setting.Num("length", "Length", 40, 10, 120, 5));

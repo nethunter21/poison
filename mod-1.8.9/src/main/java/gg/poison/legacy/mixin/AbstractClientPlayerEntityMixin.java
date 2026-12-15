@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Locker capes: only for YOUR OWN player, client side. */
 @Mixin(AbstractClientPlayerEntity.class)
 public abstract class AbstractClientPlayerEntityMixin {
-    @Inject(method = "getCapeId", at = @At("HEAD"), cancellable = true)
+    // legacy yarn swaps the names: getSkinId() is the CAPE texture getter here
+    @Inject(method = "getSkinId()Lnet/minecraft/util/Identifier;", at = @At("HEAD"), cancellable = true)
     private void poison$cape(CallbackInfoReturnable<Identifier> cir) {
         if ((Object) this != MinecraftClient.getInstance().player) return;
         Identifier id = Wardrobe.cape();

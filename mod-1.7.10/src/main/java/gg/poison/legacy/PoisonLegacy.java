@@ -1,7 +1,6 @@
 package gg.poison.legacy;
 
 import gg.poison.legacy.config.ConfigManager;
-import gg.poison.legacy.gui.ClickGui;
 import gg.poison.legacy.hud.Notifications;
 import gg.poison.legacy.knife.KnifeAnimator;
 import gg.poison.legacy.module.Modules;
@@ -49,7 +48,7 @@ public class PoisonLegacy implements ClientModInitializer {
         boolean inGame = mc.currentScreen == null;
         boolean[] e = new boolean[KEYS.length];
         for (int i = 0; i < KEYS.length; i++) e[i] = pressed(i) && inGame;
-        if (e[0] && mc.field_3805 != null) mc.setScreen(new ClickGui());
+        if (e[0] && mc.field_3805 != null) mc.setScreen(new gg.poison.legacy.gui.XxScreen());
         // per-module keybinds (middle-click a module in the menu, then press a key)
         for (gg.poison.legacy.module.Module mod : Modules.ALL) {
             if (mod.key <= 0) continue;
