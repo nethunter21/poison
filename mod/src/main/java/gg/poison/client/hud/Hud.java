@@ -7,7 +7,6 @@ import gg.poison.client.music.MusicPlayer;
 import gg.poison.client.render.G2D;
 import gg.poison.client.util.Colors;
 import gg.poison.client.util.Cps;
-import gg.poison.client.util.Ticker;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
@@ -46,7 +45,6 @@ public final class Hud {
             if (Modules.KEYSTROKES.on()) keystrokes(ctx, mc, 4, sh - 96, g);
             if (Modules.ARMOR.on() && !Modules.CUSTOM_HOTBAR.on()) armor(ctx, mc, sw, sh);
             if (Modules.NOW_PLAYING.on() && MusicPlayer.current() != null) nowPlaying(ctx, sw, g);
-            if (Modules.TICKER.on()) ticker(ctx, sw);
         }
         if (Modules.CROSSHAIR.on() && mc.options.getPerspective().isFirstPerson() && mc.currentScreen == null) crosshair(ctx, sw, sh, g);
         Notifications.render(ctx);
@@ -202,32 +200,6 @@ public final class Hud {
         }
     }
 
-    private static void ticker(DrawContext ctx, int sw) {
-        Ticker.tick();
-        List<String> parts = new ArrayList<>();
-        List<Integer> colors = new ArrayList<>();
-        for (int i = 0; i < Ticker.SYMS.length; i++) {
-            double c = Ticker.change(i);
-            parts.add(Ticker.SYMS[i] + " $" + Ticker.fmt(Ticker.price(i)) + " " + (c >= 0 ? "▲" : "▼") + String.format("%.2f%%", Math.abs(c)) + "    ");
-            colors.add(c >= 0 ? 0xFF00FF9D : 0xFFFF2E55);
-        }
-        parts.add("SIMULATED · NOT FINANCIAL ADVICE    ");
-        colors.add(Colors.accent());
-        int total = 0;
-        for (String p : parts) total += G2D.width(p);
-        int bw = 220, bx = sw / 2 - bw / 2, y = 23;
-        G2D.rect(ctx, bx, y - 1, bx + bw, y + 10, 0x90000000);
-        ctx.enableScissor(bx, y - 1, bx + bw, y + 10);
-        int off = (int) ((System.currentTimeMillis() / 25) % total);
-        for (int rep = 0; rep < 2 + bw / Math.max(1, total); rep++) {
-            int x = bx + rep * total - off;
-            for (int i = 0; i < parts.size(); i++) {
-                if (x < bx + bw && x + G2D.width(parts.get(i)) > bx) G2D.glowText(ctx, parts.get(i), x, y, colors.get(i), 0);
-                x += G2D.width(parts.get(i));
-            }
-        }
-        ctx.disableScissor();
-    }
 
     private static void crosshair(DrawContext ctx, int sw, int sh, float g) {
         float cx = sw / 2f, cy = sh / 2f;

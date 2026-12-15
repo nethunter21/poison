@@ -8,7 +8,6 @@ import gg.poison.legacy.music.MusicPlayer;
 import gg.poison.legacy.render.R2D;
 import gg.poison.legacy.util.Cps;
 import gg.poison.legacy.util.Theme;
-import gg.poison.legacy.util.Ticker;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.DiffuseLighting;
@@ -56,7 +55,6 @@ public final class Hud {
         if (Modules.KEYSTROKES.on()) keystrokes(mc, 4, sh - 96, g);
         if (Modules.ARMOR.on()) armor(mc, sw, sh);
         if (Modules.NOW_PLAYING.on() && MusicPlayer.current() != null) nowPlaying(sw, g);
-        if (Modules.TICKER.on()) ticker(sw);
         if (Modules.CROSSHAIR.on() && mc.options.perspective == 0 && mc.currentScreen == null) crosshair(sw, sh, g);
         Notifications.render(sw, sh, g);
         GlStateManager.popMatrix();
@@ -223,35 +221,6 @@ public final class Hud {
         }
     }
 
-    private static void ticker(int sw) {
-        Ticker.tick();
-        List<String> parts = new ArrayList<String>();
-        List<Integer> colors = new ArrayList<Integer>();
-        for (int i = 0; i < Ticker.SYMS.length; i++) {
-            double c = Ticker.change(i);
-            parts.add(Ticker.SYMS[i] + " $" + Ticker.fmt(Ticker.price(i)) + " " + (c >= 0 ? "+" : "-") + String.format("%.2f%%", Math.abs(c)) + "    ");
-            colors.add(c >= 0 ? 0xFF00FF9D : 0xFFFF2E55);
-        }
-        parts.add("SIMULATED - NOT FINANCIAL ADVICE    ");
-        colors.add(Theme.accent());
-        int total = 0;
-        for (String p : parts) total += R2D.width(p);
-        int bw = 220, bx = sw / 2 - bw / 2, y = 23;
-        R2D.rect(bx, y - 1, bx + bw, y + 10, 0x90000000);
-        net.minecraft.client.util.Window win = new Window(MinecraftClient.getInstance(), MinecraftClient.getInstance().width, MinecraftClient.getInstance().height);
-        int sf = win.getScaleFactor();
-        org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
-        org.lwjgl.opengl.GL11.glScissor(bx * sf, MinecraftClient.getInstance().height - (y + 10) * sf, bw * sf, 11 * sf);
-        int off = (int) ((System.currentTimeMillis() / 25) % total);
-        for (int rep = 0; rep < 2 + bw / Math.max(1, total); rep++) {
-            int x = bx + rep * total - off;
-            for (int i = 0; i < parts.size(); i++) {
-                if (x < bx + bw && x + R2D.width(parts.get(i)) > bx) R2D.text(parts.get(i), x, y, colors.get(i));
-                x += R2D.width(parts.get(i));
-            }
-        }
-        org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
-    }
 
     private static void crosshair(int sw, int sh, float g) {
         float cx = sw / 2f, cy = sh / 2f;

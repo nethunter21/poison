@@ -110,7 +110,6 @@ public final class Modules {
     public static final Module CROSSHAIR = m("crosshair", "Custom Crosshair", HUD, true, "Glowing custom crosshair.");
     public static final Setting.Mode CROSSHAIR_STYLE = CROSSHAIR.add(new Setting.Mode("style", "Style", "cross-dot", "cross", "cross-dot", "circle", "diamond"));
     public static final Module NOW_PLAYING = m("nowplaying", "Now Playing", HUD, true, "Current POISON FM track.");
-    public static final Module TICKER = m("tickerhud", "Crypto Ticker HUD", HUD, true, "Scrolling ticker. Simulated prices, not real.");
 
     // ---------------- MUSIC ----------------
     public static final Module MUSIC_PLAYER = m("musicplayer", "Music Player", Category.MUSIC, true, "POISON FM + your own .ogg/.wav files. Keys: [ ] \\");
