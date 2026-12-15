@@ -8,7 +8,7 @@
   // ------------------------------------------------------------ state
   const KEY = 'xx-crystal';
   const DEF = { mods: null, client: {}, clientStamp: '', preset: 'competitive', ram: 4096, jvmPreset: 'balanced', jvm: '',
-    width: 1280, height: 720, fullscreen: false, closeOnLaunch: true, join: '', accent: 0 };
+    width: 1280, height: 720, fullscreen: false, closeOnLaunch: true, join: '', accent: 0, gameVersion: '1.21.4' };
   let S = { ...DEF };
   try { S = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* fresh */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ignore */ } };
@@ -105,7 +105,114 @@
   }
   $$('#modFilter button').forEach((b) => b.onclick = () => { modFilter = b.dataset.f; $$('#modFilter button').forEach((x) => x.classList.toggle('active', x === b)); renderMods(); });
   $('#modsReset').onclick = () => { S.mods = Object.fromEntries(CATALOG.map((m) => [m.slug, !!m.on])); save(); renderMods(); renderStats(); renderQuick(); toast('Mods reset to the recommended set'); };
-  $('#openMods').onclick = () => X && X.openFolder('mods');
+  $('#openMods').onclick = () => X && X.openFolder('mods', S.gameVersion);
+
+  // ------------------------------------------------------------ my mods (your own jars + Modrinth search)
+  let USER = [];
+  const vparts = (v) => String(v).replace(/[^0-9.].*$/, '').split('.').map((x) => +x || 0);
+  const vcmp = (a, b) => { const x = vparts(a), y = vparts(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+  /** Does a fabric.mod.json "minecraft" requirement accept this version? (covers the usual forms) */
+  function fits(req, gv) {
+    if (!req || /^\s*\*\s*$/.test(req)) return true;
+    return req.split('||').some((alt) => alt.trim().split(/\s+/).filter(Boolean).every((t) => {
+      const m = /^(>=|<=|>|<|=|~|\^)?\s*(.+)$/.exec(t); if (!m) return true;
+      const op = m[1] || '', v = m[2].replace(/\.x$/, '');
+      if (/[x*]/.test(m[2]) && !op) return gv.startsWith(m[2].replace(/\.?[x*].*$/, ''));
+      const c = vcmp(gv, v);
+      if (op === '>=') return c >= 0; if (op === '<=') return c <= 0; if (op === '>') return c > 0; if (op === '<') return c < 0;
+      if (op === '~') return c >= 0 && vparts(gv)[1] === vparts(v)[1];
+      if (op === '^') return c >= 0 && vparts(gv)[0] === vparts(v)[0];
+      return v.split('.').length < 3 ? (gv === v || gv.startsWith(v + '.')) : c === 0;
+    }));
+  }
+  function renderUser() {
+    const list = $('#umList'); list.innerHTML = '';
+    $('#umCount').textContent = USER.length ? `(${USER.length})` : '';
+    if (!USER.length) { list.append(el('div', 'empty glass', 'No mods yet. Drop Fabric .jar files above, or browse Modrinth.')); return; }
+    for (const m of [...USER].sort((a, b) => (a.dep - b.dep) || String(a.name).localeCompare(b.name))) {
+      let badge;
+      if (m.loader === 'quilt') badge = '<span class="badge bad">QUILT ONLY</span>';
+      else if (m.loader === 'forge' || m.loader === 'neoforge') badge = '<span class="badge bad">FORGE · WON\'T LOAD</span>';
+      else if (m.loader === 'unknown') badge = '<span class="badge warn">NOT A FABRIC MOD?</span>';
+      else if (!m.mc || fits(m.mc, S.gameVersion)) badge = `<span class="badge ok">${esc(S.gameVersion)} ✓</span>`;
+      else badge = `<span class="badge warn" title="Made for ${esc(m.mc)}. XX Crystal removes that version lock so it loads; if the game crashes, this mod is not compatible.">MADE FOR ${esc(m.mc.replace(/[<>=~^]/g, '').split(/\s|\|\|/)[0] || m.mc)} · FORCED</span>`;
+      const card = el('div', 'um glass' + (m.enabled ? '' : ' off'));
+      card.innerHTML = `<div class="ic" ${m.icon ? `style="background-image:url('${m.icon}')"` : ''}>${m.icon ? '' : esc((m.name || '?')[0])}</div>
+        <div class="body"><div class="name">${esc(m.name || m.file)} ${badge}${m.dep ? '<span class="tag cat">DEPENDENCY</span>' : ''}</div>
+        <div class="meta">${esc([m.version, m.id, m.file].filter(Boolean).join(' · '))}${m.description ? ' — ' + esc(m.description) : ''}</div></div>
+        <div class="acts"><button class="ghost tiny" data-a="cfg">Config</button><button class="ghost tiny" data-a="rm">Remove</button>${sw(m.enabled)}</div>`;
+      card.querySelector('[data-a=cfg]').onclick = () => X.openModConfig(m.ids && m.ids.length ? m.ids : [m.id || m.name], S.gameVersion);
+      card.querySelector('[data-a=rm]').onclick = async () => { USER = await X.removeUserMod(m.file); renderUser(); renderStats(); toast(`Removed ${m.name}`); };
+      card.querySelector('.switch').onclick = async () => { USER = await X.setUserMod(m.file, !m.enabled); renderUser(); renderStats(); };
+      list.append(card);
+    }
+  }
+  function afterAdd(r) {
+    if (!r) return;
+    USER = r.list || USER; renderUser(); renderStats();
+    if (r.rejected && r.rejected.length) toast(r.rejected.map((x) => x.reason).join('  '), true);
+    else if (r.added && r.added.length) toast(`Added ${r.added.map((x) => x.name).join(', ')}`);
+  }
+  const loadUser = async () => { if (!X) return; USER = await X.userMods(); renderUser(); renderStats(); };
+  $('#umAdd').onclick = async () => X && afterAdd(await X.addModsDialog());
+  $('#umDrop').onclick = $('#umAdd').onclick;
+  $('#umFolder').onclick = () => X && X.openFolder('usermods');
+  const drop = $('#umDrop');
+  ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === 'dragenter') drop.classList.add('over'); }));
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) drop.classList.remove('over'); });
+  document.addEventListener('drop', async (e) => {
+    e.preventDefault(); drop.classList.remove('over');
+    const files = [...(e.dataTransfer && e.dataTransfer.files || [])].map((f) => X.pathFor(f)).filter(Boolean);
+    if (!files.length || !X) return;
+    $('.nav[data-page=usermods]').click();
+    afterAdd(await X.addModFiles(files));
+  });
+  $$('#umTabs button').forEach((b) => b.onclick = () => {
+    $$('#umTabs button').forEach((x) => x.classList.toggle('active', x === b));
+    $('#umInstalled').hidden = b.dataset.t !== 'installed'; $('#umBrowse').hidden = b.dataset.t !== 'browse';
+    if (b.dataset.t === 'browse' && !$('#umResults').children.length) searchMods();
+  });
+  let qTimer;
+  $('#umQuery').oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(searchMods, 350); };
+  async function searchMods() {
+    if (!X) return;
+    const g = $('#umResults');
+    $('#umFor').textContent = `Fabric · ${S.gameVersion}`;
+    g.innerHTML = '<div class="empty">Searching…</div>';
+    const r = await X.searchMods($('#umQuery').value.trim(), S.gameVersion);
+    g.innerHTML = '';
+    if (!r.ok) { g.append(el('div', 'empty', 'Could not reach Modrinth: ' + esc(r.message))); return; }
+    if (!r.hits.length) { g.append(el('div', 'empty', 'No Fabric mods found for ' + esc(S.gameVersion))); return; }
+    const have = new Set(USER.map((u) => u.modrinth));
+    const pack = new Set(CATALOG.map((m) => m.slug));
+    for (const h of r.hits) {
+      const owned = have.has(h.id), inPack = pack.has(h.slug);
+      const c = el('div', 'mod glass');
+      c.innerHTML = `<div class="ic" ${h.icon ? `style="background-image:url('${esc(h.icon)}')"` : ''}>${h.icon ? '' : esc(h.name[0])}</div>
+        <div class="body"><div class="name">${esc(h.name)}</div><div class="desc">${esc(h.desc)}</div>
+        <button class="ghost tiny inst" ${owned || inPack ? 'disabled' : ''}>${owned ? 'Installed' : inPack ? 'In the pack (Mods tab)' : 'Install'}</button></div>`;
+      const btn = c.querySelector('.inst');
+      btn.onclick = async () => {
+        btn.disabled = true; btn.textContent = 'Installing…';
+        const res = await X.installMod(h.id, S.gameVersion);
+        if (!res.ok) { btn.disabled = false; btn.textContent = 'Install'; toast(res.message, true); USER = res.list || USER; return; }
+        btn.textContent = 'Installed'; afterAdd(res);
+      };
+      g.append(c);
+    }
+  }
+
+  // ------------------------------------------------------------ version
+  function renderVersion(versions) {
+    const s = $('#gameVersion');
+    s.innerHTML = versions.map((v) => `<option${v === S.gameVersion ? ' selected' : ''}>${v}</option>`).join('');
+    const note = () => {
+      $('#versionNote').textContent = S.gameVersion === '1.21.4' ? '' : `On ${S.gameVersion} you get the mod pack + your mods. The XX Crystal in-game client (HUD, pop counter, R-Shift menu) runs on 1.21.4.`;
+      $('#umFor').textContent = `Fabric · ${S.gameVersion}`;
+    };
+    s.onchange = () => { S.gameVersion = s.value; save(); note(); renderUser(); $('#umResults').innerHTML = ''; if (!$('#umBrowse').hidden) searchMods(); };
+    note();
+  }
 
   // ------------------------------------------------------------ client modules (written to xxcrystal-launcher.json)
   let clientFilter = 'crystal', clientQuery = '';
@@ -247,7 +354,8 @@
   function renderStats() {
     const n = enabledMods().length;
     $('#statMods').textContent = n;
-    $('#statModsSub').textContent = '+ dependencies, from Modrinth';
+    const mine = USER.filter((m) => m.enabled).length;
+    $('#statModsSub').textContent = mine ? `+ ${mine} of your own mods` : '+ dependencies, from Modrinth';
     $('#statPreset').textContent = (PRESETS.find((p) => p.id === S.preset) || PRESETS[0]).name;
     $('#statRam').textContent = (S.ram / 1024).toFixed(S.ram % 1024 ? 1 : 0) + ' GB';
     $('#statJvm').textContent = { balanced: 'Balanced G1 GC', lowend: 'Low-end G1 GC', zgc: 'Generational ZGC' }[S.jvmPreset];
@@ -312,7 +420,7 @@
     const res = await X.launch({
       mods: enabledMods(), client: clientExport(), videoPreset: S.preset === 'none' ? null : S.preset,
       ram: S.ram, jvm: S.jvm, jvmPreset: S.jvmPreset, width: S.width, height: S.height, fullscreen: S.fullscreen,
-      closeOnLaunch: S.closeOnLaunch, server: parseJoin(S.join),
+      closeOnLaunch: S.closeOnLaunch, server: parseJoin(S.join), gameVersion: S.gameVersion,
     });
     if (!res || !res.ok) {
       busy = false;
@@ -323,7 +431,7 @@
       return;
     }
     $('#playLabel').textContent = 'PLAYING';
-    if (res.mods && res.mods.missing && res.mods.missing.length) toast('Skipped (no 1.21.4 build): ' + res.mods.missing.join(', '));
+    if (res.mods && res.mods.missing && res.mods.missing.length) toast(`Skipped (no ${S.gameVersion} build): `  + res.mods.missing.join(', '));
   };
   if (X) {
     X.onProgress(setProgress);
@@ -332,7 +440,14 @@
       busy = false;
       $('#playBtn').classList.remove('busy'); $('#playLabel').textContent = 'PLAY';
       $('#progressText').textContent = p && p.code ? `Game closed (code ${p.code})` : 'Game closed';
-      if (p && p.code) $('#logs').classList.add('show');
+      if (p && p.code) {
+        $('#logs').classList.add('show');
+        const forced = USER.filter((m) => m.enabled && m.mc && !fits(m.mc, S.gameVersion));
+        const crash = logs.slice(-200).join('\n');
+        const suspect = USER.find((m) => m.enabled && (m.ids || []).some((id) => id && new RegExp(`\\b${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(crash)));
+        if (suspect) toast(`The game crashed. Likely cause: ${suspect.name}. Turn it off in My Mods.`, true);
+        else if (forced.length) toast(`The game crashed. A mod made for another version may not work here: ${forced.map((m) => m.name).join(', ')}`, true);
+      }
     });
   }
   $('#logsClose').onclick = () => $('#logs').classList.remove('show');
@@ -340,9 +455,11 @@
   // ------------------------------------------------------------ boot
   (async function boot() {
     applyAccent();
-    const cat = X ? await X.catalog() : { mods: [], version: '1.21.4' };
+    const cat = X ? await X.catalog() : { mods: [], version: '1.21.4', versions: ['1.21.4'] };
     CATALOG = cat.mods;
-    $('#mcVersion').textContent = cat.version;
+    const versions = cat.versions || [cat.version];
+    if (!versions.includes(S.gameVersion)) S.gameVersion = cat.version;
+    renderVersion(versions);
     if (!S.mods) S.mods = Object.fromEntries(CATALOG.map((m) => [m.slug, !!m.on]));
     for (const m of CATALOG) if (!(m.slug in S.mods)) S.mods[m.slug] = !!m.on;
     save();
@@ -350,5 +467,6 @@
     $('#appVersion').textContent = info.version ? 'v' + info.version : '';
     renderMods(); renderClient(); renderPresets(); bindBoost(info.totalMem); renderQuick(); renderStats(); renderAccents(); renderAccounts();
     if (X) X.icons().then((i) => { ICONS = i || {}; renderMods(); });
+    loadUser();
   })();
 })();

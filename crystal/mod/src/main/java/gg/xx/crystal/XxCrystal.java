@@ -31,6 +31,8 @@ public class XxCrystal implements ClientModInitializer {
         Config.load();
         MENU = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.xxcrystal.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.xxcrystal"));
         ClientTickEvents.END_CLIENT_TICK.register(XxCrystal::tick);
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(gg.xx.crystal.feature.Hitboxes::render);
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(gg.xx.crystal.render.MotionBlur::world);
         LOG.info("XX Crystal loaded ({} modules)", Modules.ALL.size());
     }
 

@@ -40,7 +40,8 @@ public final class Modules {
     public static final Setting.Bool KILL_ONLY_TARGET = KILL_FX.add(new Setting.Bool("target", "Only players you fought", false));
 
     // ---------------------------------------------------------------- VISUALS
-    public static final Module MOTION_BLUR = m("motionblur", "Motion Blur", VISUALS, false, "Smooth, frame-rate independent motion blur. The HUD stays sharp.");
+    public static final Module MOTION_BLUR = m("motionblur", "Motion Blur", VISUALS, false, "Real per-pixel camera motion blur (smooth) or classic Lunar-style trails. Hand and HUD stay sharp.");
+    public static final Setting.Mode MB_MODE = MOTION_BLUR.add(new Setting.Mode("mode", "Mode", "smooth", "smooth", "trails"));
     public static final Setting.Num MB_STRENGTH = MOTION_BLUR.add(new Setting.Num("strength", "Strength", 0.5, 0.1, 0.9, 0.05));
     public static final Module HAND = m("hand", "Hand Items", VISUALS, true, "Move and resize what you hold. Lower the offhand so totems and shields don't block your view.");
     public static final Setting.Num MAIN_X = HAND.add(new Setting.Num("mx", "Main X", 0, -1, 1, 0.02));
@@ -64,6 +65,16 @@ public final class Modules {
     public static final Setting.Bool CLEAN_DISTORT = CLEAN_SCREEN.add(new Setting.Bool("distort", "No nausea / portal warp", true));
     public static final Setting.Bool CLEAN_FOG = CLEAN_SCREEN.add(new Setting.Bool("fog", "No distance fog", false));
     public static final Module FULLBRIGHT = m("fullbright", "Fullbright", VISUALS, false, "Brightness, not x-ray: lights up dark areas.");
+    public static final Module HITBOX = m("hitbox", "Hitboxes", VISUALS, false, "Lunar-style hitboxes for end crystals and enemy players.");
+    public static final Setting.Bool HB_CRYSTALS = HITBOX.add(new Setting.Bool("crystals", "End crystals", true));
+    public static final Setting.Color HB_CRYSTAL_COLOR = HITBOX.add(new Setting.Color("crystalcolor", "Crystal colour", 0xFFB45CFF));
+    public static final Setting.Bool HB_PLAYERS = HITBOX.add(new Setting.Bool("players", "Enemy players", true));
+    public static final Setting.Color HB_PLAYER_COLOR = HITBOX.add(new Setting.Color("playercolor", "Player colour", 0xFFFFFFFF));
+    public static final Setting.Bool HB_TARGET = HITBOX.add(new Setting.Bool("target", "Red box on target", true));
+    public static final Setting.Bool HB_MOBS = HITBOX.add(new Setting.Bool("mobs", "Other mobs", false));
+    public static final Setting.Bool HB_LOOK = HITBOX.add(new Setting.Bool("look", "Look direction line", true));
+    public static final Setting.Num HB_RANGE = HITBOX.add(new Setting.Num("range", "Max distance", 32, 8, 96, 4, " blocks"));
+    public static final Module SELF_NAMETAG = m("selfnametag", "3rd Person Nametag", VISUALS, false, "Shows your own nametag in third person (F5).");
     public static final Module CROSSHAIR = m("crosshair", "Crosshair", VISUALS, false, "Clean custom crosshair.");
     public static final Setting.Mode CROSS_STYLE = CROSSHAIR.add(new Setting.Mode("style", "Style", "cross", "cross", "dot", "circle", "plus-dot"));
     public static final Setting.Num CROSS_SIZE = CROSSHAIR.add(new Setting.Num("size", "Size", 5, 2, 12, 0.5));
@@ -115,6 +126,7 @@ public final class Modules {
     public static final Module THEME = m("theme", "Theme", CLIENT, true, "Colours of the menu and HUD.");
     public static final Setting.Mode THEME_MODE = THEME.add(new Setting.Mode("mode", "Theme", "amethyst", "amethyst", "ice", "toxic", "blood", "gold", "ocean", "sakura", "mono"));
     public static final Setting.Num HUD_BG = THEME.add(new Setting.Num("hudbg", "HUD background", 62, 0, 90, 5, "%"));
+    public static final Setting.Bool HUD_BLUR = THEME.add(new Setting.Bool("hudblur", "Frosted HUD blur", true));
     public static final Setting.Bool HUD_SHADOW = THEME.add(new Setting.Bool("hudshadow", "HUD text shadow", true));
 
     /** [accent, accent2] */

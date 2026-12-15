@@ -1,0 +1,9 @@
+{
+  "vertex": "xxcrystal:core/fs",
+  "fragment": "xxcrystal:core/kawase",
+  "samplers": [ { "name": "Sampler0" } ],
+  "uniforms": [
+    { "name": "HalfPixel", "type": "float", "count": 2, "values": [0.001, 0.001] },
+    { "name": "Up", "type": "float", "count": 1, "values": [0.0] }
+  ]
+}

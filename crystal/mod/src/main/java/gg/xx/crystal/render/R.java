@@ -92,6 +92,34 @@ public final class R {
     public static void blob(float cx, float cy, float r, int c) { nine(Tex.GLOW, cx - r, cy - r, cx + r, cy + r, r, c, c); }
     public static void circle(float cx, float cy, float r, int c) { round(cx - r, cy - r, cx + r, cy + r, r, c); }
 
+    /** Frosted backdrop: the blurred world behind (x1,y1)-(x2,y2), clipped to rounded corners. */
+    public static void backdrop(float x1, float y1, float x2, float y2, float r) {
+        if (!Blur.ready()) return;
+        Matrix4f m = m();
+        float sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
+        VertexConsumer vc = buf(RenderLayer.getGuiTextured(Blur.TEX));
+        r = rad(x1, y1, x2, y2, r);
+        int rows = Math.max(1, (int) Math.ceil(r * 2));
+        float step = r / rows;
+        // top corner rows, middle, bottom corner rows
+        for (int i = 0; i < rows; i++) {
+            float ya = y1 + i * step, yb = ya + step, dy = r - (i + 0.5f) * step;
+            float in = r - (float) Math.sqrt(Math.max(0, r * r - dy * dy));
+            bquad(vc, m, x1 + in, ya, x2 - in, yb, sw, sh);
+            bquad(vc, m, x1 + in, y2 - (i + 1) * step, x2 - in, y2 - i * step, sw, sh);
+        }
+        bquad(vc, m, x1, y1 + r, x2, y2 - r, sw, sh);
+    }
+    private static final org.joml.Vector3f TMP = new org.joml.Vector3f();
+    private static void bv(VertexConsumer vc, Matrix4f m, float x, float y, float sw, float sh) {
+        m.transformPosition(x, y, 0, TMP);
+        vc.vertex(m, x, y, 0).texture(TMP.x / sw, 1 - TMP.y / sh).color(0xFFFFFFFF);
+    }
+    private static void bquad(VertexConsumer vc, Matrix4f m, float x1, float y1, float x2, float y2, float sw, float sh) {
+        if (y2 <= y1 || x2 <= x1) return;
+        bv(vc, m, x1, y1, sw, sh); bv(vc, m, x1, y2, sw, sh); bv(vc, m, x2, y2, sw, sh); bv(vc, m, x2, y1, sw, sh);
+    }
+
     /** A frosted glass card: translucent tinted fill, top sheen, hairline border. */
     public static void glass(float x1, float y1, float x2, float y2, float r, float alpha) {
         int fill = a(0x0C0C14, (int) (alpha * 255));

@@ -225,3 +225,32 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px;
 .toast.bad { border-color: rgba(255,77,106,.6); }
 
 @media (max-width: 1180px) { .cards4 { grid-template-columns: repeat(2, 1fr); } .presets { grid-template-columns: repeat(2, 1fr); } h1 { font-size: 48px; } .crystal3d { width: 270px; height: 270px; } .crystal3d img { width: 200px; height: 200px; } }
+
+/* ---- version picker */
+.vsel { background: rgba(255,255,255,.06); color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; font: inherit; font-weight: 700; outline: none; cursor: pointer; }
+.vsel option { background: #120f1c; }
+.vnote { font-size: 12.5px; color: #ffcf6b; margin: -4px 0 10px; min-height: 0; }
+.vnote:empty { display: none; }
+/* ---- My Mods */
+.primary.slim { height: 36px; padding: 0 16px; font-size: 13px; }
+.drop { margin: 0 4px 14px; padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1.5px dashed rgba(255,255,255,.16); cursor: pointer; transition: .2s; text-align: center; }
+.drop svg { width: 30px; height: 30px; stroke: var(--a1); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.drop b { font-size: 14.5px; } .drop span { color: var(--dim); font-size: 12.5px; }
+.drop:hover, .drop.over { border-color: var(--a1); background: rgba(180,92,255,.08); box-shadow: 0 0 30px -10px var(--a1); }
+.umlist { display: flex; flex-direction: column; gap: 10px; margin: 0 4px; }
+.um { display: flex; align-items: center; gap: 14px; padding: 12px 14px; transition: .2s; }
+.um.off { opacity: .55; }
+.um .ic { width: 42px; height: 42px; border-radius: 11px; flex: none; background: rgba(255,255,255,.06) center/cover; display: grid; place-items: center; font-weight: 800; color: var(--dim); border: 1px solid var(--line); image-rendering: pixelated; }
+.um .body { flex: 1; min-width: 0; }
+.um .name { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.um .meta { color: var(--dim); font-size: 12px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.um .acts { display: flex; gap: 6px; align-items: center; }
+.badge { font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 3px 7px; border-radius: 6px; }
+.badge.ok { background: rgba(77,255,160,.14); color: #4dffa0; }
+.badge.warn { background: rgba(255,194,63,.14); color: #ffc23f; }
+.badge.bad { background: rgba(255,77,106,.16); color: #ff4d6a; }
+.empty { color: var(--dim); text-align: center; padding: 26px; font-size: 13px; }
+.umsearch { display: flex; align-items: center; gap: 12px; margin: 0 4px 14px; }
+.search.wide { width: 360px; }
+.small { font-size: 12px; }
+.mod .inst { margin-top: 10px; }

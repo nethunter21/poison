@@ -14,7 +14,7 @@
     "GameRendererMixin",
     "HeldItemRendererMixin",
     "InGameHudMixin",
-    "InGameOverlayRendererMixin",
+    "InGameOverlayRendererMixin", "LivingEntityRendererMixin",
     "MouseMixin",
     "OverlayTextureAccessor",
     "ParticleManagerMixin",

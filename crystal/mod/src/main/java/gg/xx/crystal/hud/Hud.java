@@ -35,9 +35,19 @@ public final class Hud {
     // -------------------------------------------------------------- shared look
     static int bg() { return R.a(0x0B0B12, (int) (Modules.HUD_BG.f() / 100f * 255)); }
     static void panel(float w, float h) {
-        if (Modules.HUD_BG.f() <= 0) return;
-        R.roundV(0, 0, w, h, 4, R.a(0x161622, (int) (Modules.HUD_BG.f() / 100f * 255)), bg());
-        R.ringV(0, 0, w, h, 4, 1, 0x24FFFFFF, 0x0AFFFFFF);
+        float bg = Modules.HUD_BG.f() / 100f;
+        if (bg <= 0) return;
+        boolean blur = Modules.HUD_BLUR.get() && gg.xx.crystal.render.Blur.ready();
+        if (blur) {
+            // frosted glass: blurred world + soft tint + top sheen + hairline
+            R.backdrop(0, 0, w, h, 5);
+            R.roundV(0, 0, w, h, 5, R.a(0x1C1C2A, (int) (bg * 0.62f * 255)), R.a(0x0A0A12, (int) (bg * 0.8f * 255)));
+            R.roundV(0.5f, 0.5f, w - 0.5f, Math.min(h, 9), 4.5f, 0x16FFFFFF, 0x00FFFFFF);
+            R.ringV(0, 0, w, h, 5, 1, 0x38FFFFFF, 0x10FFFFFF);
+        } else {
+            R.roundV(0, 0, w, h, 4, R.a(0x161622, (int) (bg * 255)), bg());
+            R.ringV(0, 0, w, h, 4, 1, 0x24FFFFFF, 0x0AFFFFFF);
+        }
     }
     static void txt(String s, float x, float y, int c) { R.text(s, x, y, c, 8, false, Modules.HUD_SHADOW.get() && Modules.HUD_BG.f() < 20); }
     static void bold(String s, float x, float y, int c) { R.text(s, x, y, c, 8, true, Modules.HUD_SHADOW.get() && Modules.HUD_BG.f() < 20); }

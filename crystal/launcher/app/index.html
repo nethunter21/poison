@@ -28,6 +28,7 @@
   <nav class="side glass">
     <button class="nav active" data-page="play"><svg viewBox="0 0 24 24"><path d="M12 2l7 10-7 10-7-10z"/><path d="M5 12h14M12 2v20" class="thin"/></svg><span>Play</span></button>
     <button class="nav" data-page="mods"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Mods</span></button>
+    <button class="nav" data-page="usermods"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg><span>My Mods</span></button>
     <button class="nav" data-page="client"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="18" cy="12" r="2"/></svg><span>Client</span></button>
     <button class="nav" data-page="perf"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Boost</span></button>
     <button class="nav" data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
@@ -40,7 +41,7 @@
     <section class="page active" id="page-play">
       <div class="hero">
         <div class="hero-left">
-          <div class="eyebrow"><span class="dot"></span>Fabric <span id="mcVersion">1.21.4</span> · crystal PvP</div>
+          <div class="eyebrow"><span class="dot"></span>Fabric <select id="gameVersion" class="vsel" title="Minecraft version"><option>1.21.4</option></select> · crystal PvP</div>
           <h1>Zero delay.<br><em>Every crystal.</em></h1>
           <p class="lead">A launcher built only for crystal PvP: Marlow's Crystal Optimizer, Sodium and a full optimizer stack, a pop counter that never misses, and a glass HUD you can put anywhere.</p>
           <div class="playrow">
@@ -50,6 +51,7 @@
               <input id="joinServer" spellcheck="false" placeholder="Join a server on launch (optional)">
             </div>
           </div>
+          <p class="vnote" id="versionNote"></p>
           <div class="progress" id="progress"><div class="bar"><i id="progressBar"></i></div><span id="progressText">Ready</span></div>
         </div>
         <div class="hero-right">
@@ -84,6 +86,23 @@
         <button class="active" data-f="all">All</button><button data-f="cpvp">Crystal PvP</button><button data-f="fps">Performance</button><button data-f="core">Core</button>
       </div>
       <div class="modgrid" id="modGrid"></div>
+    </section>
+
+    <!-- ======================================================= MY MODS -->
+    <section class="page" id="page-usermods">
+      <div class="phead">
+        <div><h2>My Mods</h2><p class="muted">Add any Fabric mod. Mods made for another Minecraft version are force-loaded automatically.</p></div>
+        <div class="pactions"><button class="ghost" id="umFolder">Open folder</button><button class="primary slim" id="umAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add mods</button></div>
+      </div>
+      <div class="seg" id="umTabs"><button class="active" data-t="installed">Installed <span id="umCount"></span></button><button data-t="browse">Browse Modrinth</button></div>
+      <div id="umInstalled">
+        <div class="drop glass" id="umDrop"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></svg><b>Drop .jar mods here</b><span>or click to browse · Fabric mods, any version</span></div>
+        <div class="umlist" id="umList"></div>
+      </div>
+      <div id="umBrowse" hidden>
+        <div class="umsearch"><input class="search wide" id="umQuery" placeholder="Search Fabric mods on Modrinth" spellcheck="false"><span class="muted small" id="umFor"></span></div>
+        <div class="modgrid" id="umResults"></div>
+      </div>
     </section>
 
     <!-- ======================================================= CLIENT -->

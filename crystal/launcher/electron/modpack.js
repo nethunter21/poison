@@ -12,6 +12,9 @@ const { fetchJson, fetchBuffer, pool } = require('./net');
 
 const API = 'https://api.modrinth.com/v2';
 const GAME_VERSION = '1.21.4';
+/** Versions the launcher can start. The XX Crystal in-game client is built for 1.21.4; newer ones run the mod pack + your mods. */
+const VERSIONS = ['1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8'];
+const usermods = require('./usermods');
 const UA = { 'User-Agent': 'xx-crystal-launcher/1.0 (modpack manager)' };
 
 /*
@@ -59,18 +62,19 @@ const CATALOG = [
 
 /* ------------------------------------------------------------ modrinth */
 const versionCache = new Map();
-async function latestVersion(slugOrId) {
-  if (versionCache.has(slugOrId)) return versionCache.get(slugOrId);
-  const q = `loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(`["${GAME_VERSION}"]`)}`;
+async function latestVersion(slugOrId, gv = GAME_VERSION) {
+  const key = `${gv}|${slugOrId}`;
+  if (versionCache.has(key)) return versionCache.get(key);
+  const q = `loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(`["${gv}"]`)}`;
   const list = await fetchJson(`${API}/project/${encodeURIComponent(slugOrId)}/version?${q}`, { headers: UA });
   // prefer releases, then betas, then alphas; Modrinth returns newest first
   const pick = list.find((v) => v.version_type === 'release') || list.find((v) => v.version_type === 'beta') || list[0] || null;
-  versionCache.set(slugOrId, pick);
+  versionCache.set(key, pick);
   return pick;
 }
 
 /** Resolve the enabled mods + their required dependencies to concrete files. */
-async function resolve(enabledSlugs, emit = () => {}) {
+async function resolve(enabledSlugs, emit = () => {}, gv = GAME_VERSION) {
   const files = new Map();   // project_id -> { project, name, file }
   const missing = [];
   const queue = enabledSlugs.map((s) => ({ ref: s, name: (CATALOG.find((m) => m.slug === s) || {}).name || s }));
@@ -83,7 +87,7 @@ async function resolve(enabledSlugs, emit = () => {}) {
       seen.add(ref);
       emit({ stage: 'mods', text: `Resolving ${name}`, done: ++n, total: n + queue.length });
       let v;
-      try { v = await latestVersion(ref); } catch (e) { v = null; }
+      try { v = await latestVersion(ref, gv); } catch (e) { v = null; }
       if (!v) { missing.push(name); return; }
       if (files.has(v.project_id)) return;
       seen.add(v.project_id);
@@ -103,6 +107,7 @@ const sha1 = (buf) => crypto.createHash('sha1').update(buf).digest('hex');
 /** Make <gameDir>/mods match the selection. Returns { installed, missing }. */
 async function sync(opts, emit = () => {}) {
   const { root, gameDir, enabled, bundled } = opts;
+  const gv = opts.gameVersion || GAME_VERSION;
   const cache = path.join(root, 'modcache');
   const modsDir = path.join(gameDir, 'mods');
   fs.mkdirSync(cache, { recursive: true });
@@ -110,9 +115,9 @@ async function sync(opts, emit = () => {}) {
   const slugs = CATALOG.filter((m) => m.lock || enabled.includes(m.slug)).map((m) => m.slug);
 
   let res;
-  const lockFile = path.join(cache, `resolved-${GAME_VERSION}.json`);
+  const lockFile = path.join(cache, `resolved-${gv}.json`);
   try {
-    res = await resolve(slugs, emit);
+    res = await resolve(slugs, emit, gv);
     fs.writeFileSync(lockFile, JSON.stringify({ slugs, ...res }));
   } catch (e) {
     // offline: reuse the last resolution if it covers the same selection
@@ -138,14 +143,27 @@ async function sync(opts, emit = () => {}) {
   try { prev = JSON.parse(fs.readFileSync(manifest, 'utf8')); } catch { /* first run */ }
   for (const name of prev) fs.rmSync(path.join(modsDir, name), { force: true });
   const now = [];
+  // your own mods: they win over a pack mod with the same id (lets you pick another version of e.g. Sodium)
+  const mine = usermods.enabled(root);
+  const mineIds = new Set(mine.flatMap((m) => m.ids));
   for (const f of res.files) {
     const name = f.file.name;
+    if (mineIds.size) {
+      const id = usermods.inspect(path.join(cache, f.file.sha1 + '.jar')).id;
+      if (id && mineIds.has(id)) continue;
+    }
     // a user-installed jar with the exact same name wins
     if (fs.existsSync(path.join(modsDir, name)) && !prev.includes(name)) continue;
     fs.copyFileSync(path.join(cache, f.file.sha1 + '.jar'), path.join(modsDir, name));
     now.push(name);
   }
-  if (bundled && fs.existsSync(bundled)) {
+  for (const m of mine) {
+    if (fs.existsSync(path.join(modsDir, m.file)) && !prev.includes(m.file)) continue;
+    fs.copyFileSync(m.src, path.join(modsDir, m.file));
+    now.push(m.file);
+  }
+  usermods.writeOverrides(gameDir, mine.flatMap((m) => m.ids));
+  if (bundled && fs.existsSync(bundled) && gv === '1.21.4') {
     const name = 'xx-crystal.jar';
     fs.copyFileSync(bundled, path.join(modsDir, name));
     now.push(name);
@@ -165,4 +183,44 @@ async function icons() {
   return iconCache;
 }
 
-module.exports = { CATALOG, GAME_VERSION, resolve, sync, icons };
+/* ------------------------------------------------------------ Modrinth search / install for My Mods */
+async function search(query, gv = GAME_VERSION) {
+  const facets = encodeURIComponent(JSON.stringify([['project_type:mod'], ['categories:fabric'], [`versions:${gv}`]]));
+  const r = await fetchJson(`${API}/search?query=${encodeURIComponent(query || '')}&limit=24&index=${query ? 'relevance' : 'downloads'}&facets=${facets}`, { headers: UA });
+  return (r.hits || []).map((h) => ({ id: h.project_id, slug: h.slug, name: h.title, desc: h.description, icon: h.icon_url || '', downloads: h.downloads, author: h.author }));
+}
+
+/** Download a Modrinth mod (+ its required dependencies that you don't already have) into My Mods. */
+async function install(root, projectId, gv = GAME_VERSION, emit = () => {}) {
+  const have = new Set(usermods.load(root).map((m) => m.modrinth).filter(Boolean));
+  const packSlugs = new Set(CATALOG.map((m) => m.slug));
+  const queue = [projectId], done = new Set(), added = [], rejected = [];
+  while (queue.length) {
+    const ref = queue.shift();
+    if (done.has(ref)) continue;
+    done.add(ref);
+    const v = await latestVersion(ref, gv);
+    if (!v) { if (ref === projectId) throw new Error(`No Fabric build for ${gv}`); continue; }
+    if (ref !== projectId && have.has(v.project_id)) continue;
+    const f = v.files.find((x) => x.primary) || v.files[0];
+    emit({ text: `Downloading ${f.filename}` });
+    const buf = await fetchBuffer(f.url, { headers: UA });
+    if (sha1(buf) !== f.hashes.sha1) throw new Error(`Checksum mismatch for ${f.filename}`);
+    const res = usermods.addBuffer(root, f.filename, buf, { modrinth: v.project_id, dep: ref !== projectId });
+    added.push(...res.added); rejected.push(...res.rejected);
+    for (const d of v.dependencies || []) {
+      if (d.dependency_type !== 'required' || !d.project_id || done.has(d.project_id)) continue;
+      queue.push(d.project_id);
+    }
+  }
+  // dependencies that the pack already ships are not needed twice
+  if (packSlugs.size) {
+    const list = usermods.load(root);
+    const ids = await fetchJson(`${API}/projects?ids=${encodeURIComponent(JSON.stringify([...packSlugs]))}`, { headers: UA }).catch(() => []);
+    const packIds = new Set(ids.map((p) => p.id));
+    for (const m of list) if (m.dep && packIds.has(m.modrinth)) usermods.remove(root, m.file);
+  }
+  return { added, rejected };
+}
+
+module.exports = { CATALOG, GAME_VERSION, VERSIONS, resolve, sync, icons, search, install };

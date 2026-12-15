@@ -113,7 +113,7 @@ function purgeBrokenLibraries(root) {
 }
 
 /** The single crystal PvP instance (mods, config, options, saves, screenshots). */
-function instanceDir(root) { return path.join(root, 'instances', `crystal-${modpack.GAME_VERSION}`); }
+function instanceDir(root, gv) { return path.join(root, 'instances', `crystal-${gv || modpack.GAME_VERSION}`); }
 
 /** JVM flags tuned for PvP: low-pause G1, pre-touch off, string dedup. */
 const JVM_PRESETS = {
@@ -139,10 +139,11 @@ function splitArgs(str) {
  */
 async function launch(opts, emit) {
   const { root, runtimeRoot } = opts;
+  const GV = modpack.VERSIONS.includes(opts.gameVersion) ? opts.gameVersion : modpack.GAME_VERSION;
   fs.mkdirSync(root, { recursive: true });
 
-  emit('progress', { stage: 'meta', text: `Resolving ${modpack.GAME_VERSION}`, done: 0, total: 1 });
-  const { component, type, json: versionJson } = await javaComponentFor(modpack.GAME_VERSION);
+  emit('progress', { stage: 'meta', text: `Resolving ${GV}`, done: 0, total: 1 });
+  const { component, type, json: versionJson } = await javaComponentFor(GV);
   await ensureAssets(versionJson, root, emit);
 
   let javaPath = opts.javaPath && opts.javaPath !== 'auto' ? opts.javaPath : null;
@@ -152,19 +153,19 @@ async function launch(opts, emit) {
   {
     emit('progress', { stage: 'fabric', text: 'Installing Fabric loader', done: 0, total: 1 });
     try {
-      custom = await ensureFabric(modpack.GAME_VERSION, root);
+      custom = await ensureFabric(GV, root);
     } catch (e) {
       // neither Fabric nor Legacy Fabric has this version: run vanilla instead of failing
       if (!/does not support/.test(e.message)) throw e;
-      emit('progress', { stage: 'fabric', text: `Fabric unavailable for ${modpack.GAME_VERSION}, launching Vanilla`, done: 1, total: 1 });
+      emit('progress', { stage: 'fabric', text: `Fabric unavailable for ${GV}, launching Vanilla`, done: 1, total: 1 });
     }
   }
 
-  const gameDir = instanceDir(root);
+  const gameDir = instanceDir(root, GV);
   fs.mkdirSync(gameDir, { recursive: true });
   if (opts.clientConfig) fs.writeFileSync(path.join(gameDir, 'xxcrystal-launcher.json'), JSON.stringify(opts.clientConfig, null, 2));
   emit('progress', { stage: 'mods', text: 'Syncing mods from Modrinth', done: 0, total: 1 });
-  const mods = await modpack.sync({ root, gameDir, enabled: opts.enabledMods || [], bundled: opts.bundledJar }, (p) => emit('progress', p));
+  const mods = await modpack.sync({ root, gameDir, enabled: opts.enabledMods || [], bundled: opts.bundledJar, gameVersion: GV }, (p) => emit('progress', p));
   emit('progress', { stage: 'mods', text: `${mods.installed.length} mods ready`, done: 1, total: 1 });
 
   purgeBrokenLibraries(root);
@@ -173,7 +174,7 @@ async function launch(opts, emit) {
   const launchOpts = {
     root,
     authorization: opts.auth,
-    version: { number: modpack.GAME_VERSION, type: type || 'release', ...(custom ? { custom } : {}) },
+    version: { number: GV, type: type || 'release', ...(custom ? { custom } : {}) },
     memory: { max: `${ram}M`, min: `${Math.min(1024, ram)}M` },
     javaPath,
     customArgs: [...splitArgs(JVM_PRESETS[opts.jvmPreset] || ''), ...splitArgs(opts.jvm)],
@@ -182,7 +183,7 @@ async function launch(opts, emit) {
   };
   // optional auto-join: { host, port }. Quick Play exists from 1.20; older versions use --server/--port
   if (opts.server && opts.server.host) {
-    const minor = parseInt((/^1\.(\d+)/.exec(modpack.GAME_VERSION) || [])[1] || '99', 10);
+    const minor = parseInt((/^1\.(\d+)/.exec(GV) || [])[1] || '99', 10);
     launchOpts.quickPlay = { type: minor >= 20 ? 'multiplayer' : 'legacy', identifier: `${opts.server.host}:${opts.server.port || 25565}` };
   }
 

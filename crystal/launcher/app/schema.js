@@ -187,8 +187,18 @@ window.XX_SCHEMA = {
    "name": "Motion Blur",
    "cat": "visuals",
    "on": false,
-   "desc": "Smooth, frame-rate independent motion blur. The HUD stays sharp.",
+   "desc": "Real per-pixel camera motion blur (smooth) or classic Lunar-style trails. Hand and HUD stay sharp.",
    "settings": [
+    {
+     "type": "mode",
+     "id": "mode",
+     "label": "Mode",
+     "def": "smooth",
+     "options": [
+      "smooth",
+      "trails"
+     ]
+    },
     {
      "type": "num",
      "id": "strength",
@@ -392,6 +402,75 @@ window.XX_SCHEMA = {
    "cat": "visuals",
    "on": false,
    "desc": "Brightness, not x-ray: lights up dark areas.",
+   "settings": []
+  },
+  {
+   "id": "hitbox",
+   "name": "Hitboxes",
+   "cat": "visuals",
+   "on": false,
+   "desc": "Lunar-style hitboxes for end crystals and enemy players.",
+   "settings": [
+    {
+     "type": "bool",
+     "id": "crystals",
+     "label": "End crystals",
+     "def": true
+    },
+    {
+     "type": "color",
+     "id": "crystalcolor",
+     "label": "Crystal colour",
+     "def": "#b45cff"
+    },
+    {
+     "type": "bool",
+     "id": "players",
+     "label": "Enemy players",
+     "def": true
+    },
+    {
+     "type": "color",
+     "id": "playercolor",
+     "label": "Player colour",
+     "def": "#ffffff"
+    },
+    {
+     "type": "bool",
+     "id": "target",
+     "label": "Red box on target",
+     "def": true
+    },
+    {
+     "type": "bool",
+     "id": "mobs",
+     "label": "Other mobs",
+     "def": false
+    },
+    {
+     "type": "bool",
+     "id": "look",
+     "label": "Look direction line",
+     "def": true
+    },
+    {
+     "type": "num",
+     "id": "range",
+     "label": "Max distance",
+     "def": 32,
+     "min": 8,
+     "max": 96,
+     "step": 4,
+     "unit": " blocks"
+    }
+   ]
+  },
+  {
+   "id": "selfnametag",
+   "name": "3rd Person Nametag",
+   "cat": "visuals",
+   "on": false,
+   "desc": "Shows your own nametag in third person (F5).",
    "settings": []
   },
   {
@@ -769,6 +848,12 @@ window.XX_SCHEMA = {
      "max": 90,
      "step": 5,
      "unit": "%"
+    },
+    {
+     "type": "bool",
+     "id": "hudblur",
+     "label": "Frosted HUD blur",
+     "def": true
     },
     {
      "type": "bool",

@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class InGameHudMixin {
     /** Motion blur is composited after the world and before any HUD, so the HUD stays sharp. */
     @Inject(method = "render", at = @At("HEAD"))
-    private void xx$blur(DrawContext ctx, RenderTickCounter t, CallbackInfo ci) { MotionBlur.apply(ctx); }
+    private void xx$blur(DrawContext ctx, RenderTickCounter t, CallbackInfo ci) { MotionBlur.apply(ctx); gg.xx.crystal.render.Blur.capture(); }
 
     @Inject(method = "render", at = @At("TAIL"))
     private void xx$hud(DrawContext ctx, RenderTickCounter t, CallbackInfo ci) { Hud.render(ctx); }
