@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "xxcrystal",
+  "version": "${version}",
+  "name": "XX Crystal",
+  "description": "Crystal PvP client: totem pop counter, target HUD, item counters, clean explosions, crystal tweaks, motion blur, glass menu and an in-game performance page.",
+  "authors": ["@unsentlove."],
+  "license": "MIT",
+  "icon": "assets/xxcrystal/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["gg.xx.crystal.XxCrystal"] },
+  "mixins": ["xxcrystal.mixins.json"],
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "~1.21.4", "java": ">=21", "fabric-api": "*" }
+}

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://textures.minecraft.net; style-src 'self' 'unsafe-inline'; font-src 'self'">
+  <title>XX Crystal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- living background: aurora + drifting crystal shards -->
+  <div class="bg">
+    <div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div>
+    <canvas id="shards"></canvas>
+    <div class="grain"></div>
+  </div>
+
+  <header class="titlebar">
+    <div class="brand"><img src="img/logo.png" alt=""><b>XX</b><span>CRYSTAL</span></div>
+    <div class="drag"></div>
+    <button class="account" id="accountChip" title="Account"><i class="face" id="accountHead"></i><span id="accountName">Sign in</span></button>
+    <div class="win">
+      <button data-win="min" title="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+      <button data-win="max" title="Maximize"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1.5"/></svg></button>
+      <button data-win="close" class="x" title="Close"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+    </div>
+  </header>
+
+  <nav class="side glass">
+    <button class="nav active" data-page="play"><svg viewBox="0 0 24 24"><path d="M12 2l7 10-7 10-7-10z"/><path d="M5 12h14M12 2v20" class="thin"/></svg><span>Play</span></button>
+    <button class="nav" data-page="mods"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Mods</span></button>
+    <button class="nav" data-page="client"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="18" cy="12" r="2"/></svg><span>Client</span></button>
+    <button class="nav" data-page="perf"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Boost</span></button>
+    <button class="nav" data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
+    <div class="grow"></div>
+    <div class="credit">by <b>@unsentlove.</b></div>
+  </nav>
+
+  <main>
+    <!-- ======================================================= PLAY -->
+    <section class="page active" id="page-play">
+      <div class="hero">
+        <div class="hero-left">
+          <div class="eyebrow"><span class="dot"></span>Fabric <span id="mcVersion">1.21.4</span> · crystal PvP</div>
+          <h1>Zero delay.<br><em>Every crystal.</em></h1>
+          <p class="lead">A launcher built only for crystal PvP: Marlow's Crystal Optimizer, Sodium and a full optimizer stack, a pop counter that never misses, and a glass HUD you can put anywhere.</p>
+          <div class="playrow">
+            <button class="play" id="playBtn"><span class="shine"></span><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><b id="playLabel">PLAY</b></button>
+            <div class="joinbox glass-in">
+              <svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6"/></svg>
+              <input id="joinServer" spellcheck="false" placeholder="Join a server on launch (optional)">
+            </div>
+          </div>
+          <div class="progress" id="progress"><div class="bar"><i id="progressBar"></i></div><span id="progressText">Ready</span></div>
+        </div>
+        <div class="hero-right">
+          <div class="crystal3d" id="crystal3d">
+            <div class="halo"></div>
+            <img src="img/logo.png" alt="">
+            <div class="ring r1"></div><div class="ring r2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cards4">
+        <div class="stat glass"><div class="k">Mods active</div><div class="v" id="statMods">—</div><div class="s" id="statModsSub">from Modrinth</div></div>
+        <div class="stat glass"><div class="k">Video preset</div><div class="v" id="statPreset">—</div><div class="s">applied on launch</div></div>
+        <div class="stat glass"><div class="k">Memory</div><div class="v" id="statRam">—</div><div class="s" id="statJvm">—</div></div>
+        <div class="stat glass"><div class="k">In-game menu</div><div class="v">R-Shift</div><div class="s"><span id="statModules">—</span> client modules</div></div>
+      </div>
+
+      <div class="quick glass">
+        <div class="qhead"><h3>Quick toggles</h3><span class="muted">Most-used crystal tweaks. Everything else lives in Mods and Client.</span></div>
+        <div class="qgrid" id="quickGrid"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================= MODS -->
+    <section class="page" id="page-mods">
+      <div class="phead">
+        <div><h2>Mods</h2><p class="muted">Pulled live from Modrinth at their newest 1.21.4 build, SHA-1 checked. Dependencies install automatically.</p></div>
+        <div class="pactions"><button class="ghost" id="modsReset">Reset to recommended</button><button class="ghost" id="openMods">Open mods folder</button></div>
+      </div>
+      <div class="seg" id="modFilter">
+        <button class="active" data-f="all">All</button><button data-f="cpvp">Crystal PvP</button><button data-f="fps">Performance</button><button data-f="core">Core</button>
+      </div>
+      <div class="modgrid" id="modGrid"></div>
+    </section>
+
+    <!-- ======================================================= CLIENT -->
+    <section class="page" id="page-client">
+      <div class="phead">
+        <div><h2>Client</h2><p class="muted">XX Crystal's in-game modules. Changes here apply on your next launch. In game, press <kbd>Right Shift</kbd>.</p></div>
+        <div class="pactions"><input class="search" id="clientSearch" placeholder="Search modules" spellcheck="false"><button class="ghost" id="clientReset">Reset all</button></div>
+      </div>
+      <div class="seg" id="clientFilter">
+        <button class="active" data-f="crystal">Crystal</button><button data-f="visuals">Visuals</button><button data-f="hud">HUD</button><button data-f="performance">Performance</button><button data-f="client">Theme</button>
+      </div>
+      <div class="clientgrid" id="clientGrid"></div>
+    </section>
+
+    <!-- ======================================================= PERFORMANCE -->
+    <section class="page" id="page-perf">
+      <div class="phead"><div><h2>Boost</h2><p class="muted">Video presets, memory and Java flags tuned for crystal fights.</p></div></div>
+      <h4 class="sub">Video preset</h4>
+      <div class="presets" id="presets"></div>
+      <div class="two">
+        <div class="panel glass">
+          <h4>Memory</h4>
+          <div class="ramrow"><input type="range" id="ram" min="1024" max="16384" step="256"><div class="ramval" id="ramVal">4 GB</div></div>
+          <p class="hint" id="ramHint">3–4 GB is the sweet spot for crystal PvP. More is not faster.</p>
+          <h4>Garbage collector</h4>
+          <div class="seg small" id="jvmPreset"><button data-v="balanced">Balanced G1</button><button data-v="lowend">Low-end</button><button data-v="zgc">ZGC (8 GB+)</button></div>
+          <h4>Extra Java arguments</h4>
+          <input class="field mono" id="jvmArgs" spellcheck="false" placeholder="-XX:+AlwaysPreTouch">
+        </div>
+        <div class="panel glass">
+          <h4>Window</h4>
+          <div class="row"><label>Width</label><input class="field num" id="width" type="number" min="640"><label>Height</label><input class="field num" id="height" type="number" min="360"></div>
+          <div class="tog"><span>Start in fullscreen</span><button class="switch" id="fullscreen"></button></div>
+          <div class="tog"><span>Hide launcher while playing</span><button class="switch" id="closeOnLaunch"></button></div>
+          <h4>Why it's fast</h4>
+          <ul class="why">
+            <li><b>Sodium</b> + <b>ImmediatelyFast</b> rewrite rendering: typically 2–5× FPS.</li>
+            <li><b>Lithium</b>, <b>FerriteCore</b>, <b>ModernFix</b>: less CPU and RAM, fewer stutters.</li>
+            <li><b>Entity / More Culling</b>: skips what you can't see.</li>
+            <li>XX Crystal's <b>particle limiter</b> and <b>dropped item limiter</b> keep FPS up in big fights.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= SETTINGS -->
+    <section class="page" id="page-settings">
+      <div class="phead"><div><h2>Settings</h2><p class="muted">Accounts, folders and info.</p></div></div>
+      <div class="two">
+        <div class="panel glass">
+          <h4>Microsoft accounts</h4>
+          <div id="accounts" class="accounts"></div>
+          <button class="primary" id="addAccount"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add Microsoft account</button>
+          <p class="hint">Sign-in happens on Microsoft's own page. XX Crystal never sees your password.</p>
+        </div>
+        <div class="panel glass">
+          <h4>Folders</h4>
+          <div class="folders">
+            <button class="ghost" data-folder="mods">Mods</button><button class="ghost" data-folder="resourcepacks">Resource packs</button>
+            <button class="ghost" data-folder="screenshots">Screenshots</button><button class="ghost" data-folder="logs">Logs</button>
+            <button class="ghost" data-folder="instance">Game folder</button>
+          </div>
+          <h4>Accent</h4>
+          <div class="accents" id="accents"></div>
+          <h4>About</h4>
+          <p class="about">XX Crystal <span id="appVersion"></span> · Minecraft 1.21.4 Fabric<br>Made by <b>@unsentlove.</b> on Discord.<br>
+          Everything here is display-only, latency-hiding or performance: no automation, nothing that plays for you.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="logs glass" id="logs"><div class="lhead"><b>Game log</b><button class="ghost tiny" id="logsClose">Hide</button></div><pre id="logText"></pre></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="schema.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
