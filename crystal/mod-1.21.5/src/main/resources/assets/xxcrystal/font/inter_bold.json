@@ -1,0 +1,1 @@
+{ "providers": [ { "type": "ttf", "file": "xxcrystal:inter-bold.ttf", "size": 8.0, "oversample": 8.0, "shift": [0, 0.6] }, { "type": "reference", "id": "minecraft:default" } ] }

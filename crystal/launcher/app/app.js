@@ -207,7 +207,7 @@
     const s = $('#gameVersion');
     s.innerHTML = versions.map((v) => `<option${v === S.gameVersion ? ' selected' : ''}>${v}</option>`).join('');
     const note = () => {
-      $('#versionNote').textContent = S.gameVersion === '1.21.4' ? '' : `On ${S.gameVersion} you get the mod pack + your mods. The XX Crystal in-game client (HUD, pop counter, R-Shift menu) runs on 1.21.4.`;
+      $('#versionNote').textContent = ['1.21.4', '1.21.5'].includes(S.gameVersion) ? '' : `On ${S.gameVersion} you get the mod pack + your mods. The XX Crystal in-game client (HUD, pop counter, R-Shift menu) runs on 1.21.4 and 1.21.5.`;
       $('#umFor').textContent = `Fabric · ${S.gameVersion}`;
     };
     s.onchange = () => { S.gameVersion = s.value; save(); note(); renderUser(); $('#umResults').innerHTML = ''; if (!$('#umBrowse').hidden) searchMods(); };

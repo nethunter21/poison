@@ -12,7 +12,7 @@ const { fetchJson, fetchBuffer, pool } = require('./net');
 
 const API = 'https://api.modrinth.com/v2';
 const GAME_VERSION = '1.21.4';
-/** Versions the launcher can start. The XX Crystal in-game client is built for 1.21.4; newer ones run the mod pack + your mods. */
+/** Versions the launcher can start. The XX Crystal in-game client ships for 1.21.4 and 1.21.5; later ones run the mod pack + your mods. */
 const VERSIONS = ['1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8'];
 const usermods = require('./usermods');
 const UA = { 'User-Agent': 'xx-crystal-launcher/1.0 (modpack manager)' };
@@ -163,7 +163,7 @@ async function sync(opts, emit = () => {}) {
     now.push(m.file);
   }
   usermods.writeOverrides(gameDir, mine.flatMap((m) => m.ids));
-  if (bundled && fs.existsSync(bundled) && gv === '1.21.4') {
+  if (bundled && fs.existsSync(bundled)) {
     const name = 'xx-crystal.jar';
     fs.copyFileSync(bundled, path.join(modsDir, name));
     now.push(name);

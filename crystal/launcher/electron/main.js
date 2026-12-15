@@ -16,7 +16,10 @@ let running = null;
 const gameRoot = () => path.join(app.getPath('appData'), '.xx-crystal');
 const runtimeRoot = () => path.join(gameRoot(), 'runtime');
 // our in-game mod ships inside the exe (extraResources) or build/mod when run from source
-const bundledJar = () => path.join(app.isPackaged ? path.join(process.resourcesPath, 'mod') : path.join(__dirname, '..', 'build', 'mod'), 'xx-crystal.jar');
+const modDir = () => (app.isPackaged ? path.join(process.resourcesPath, 'mod') : path.join(__dirname, '..', 'build', 'mod'));
+/** The in-game client build for a Minecraft version (null where there is none). */
+const CLIENT_JARS = { '1.21.4': 'xx-crystal.jar', '1.21.5': 'xx-crystal-1.21.5.jar' };
+const bundledJar = (gv) => { const f = CLIENT_JARS[gv || modpack.GAME_VERSION]; return f ? path.join(modDir(), f) : null; };
 
 function createWindow() {
   win = new BrowserWindow({
@@ -50,7 +53,7 @@ ipcMain.handle('xx:launch', async (_e, cfg) => {
     const res = await game.launch({
       ram: cfg.ram, jvm: cfg.jvm, jvmPreset: cfg.jvmPreset, width: cfg.width, height: cfg.height, fullscreen: cfg.fullscreen,
       root: gameRoot(), runtimeRoot: runtimeRoot(), auth: authorization,
-      enabledMods: cfg.mods || [], bundledJar: bundledJar(), gameVersion: cfg.gameVersion, clientConfig: cfg.client || null, server: cfg.server || null,
+      enabledMods: cfg.mods || [], bundledJar: bundledJar(cfg.gameVersion), gameVersion: cfg.gameVersion, clientConfig: cfg.client || null, server: cfg.server || null,
     }, (ev, p) => {
       if (ev === 'progress') send('xx:progress', p);
       else if (ev === 'log') send('xx:log', p);
