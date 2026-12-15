@@ -21,7 +21,7 @@ public final class Modules {
 
     // ---------------- RENDER ----------------
     public static final Module THEME = m("theme", "Theme", RENDER, true, "Client colour scheme for every glow, HUD and menu.");
-    public static final Setting.Mode THEME_MODE = THEME.add(new Setting.Mode("mode", "Scheme", "mint", "mint", "poison", "toxic", "vapor", "gold", "blood", "ice", "rainbow"));
+    public static final Setting.Mode THEME_MODE = THEME.add(new Setting.Mode("mode", "Scheme", "xx", gg.poison.legacy.gui.Palette.IDS));
     public static final Setting.Mode HUD_LAYOUT = THEME.add(new Setting.Mode("layout", "HUD layout", "mint", "mint", "classic"));
     public static final Setting.Num GLOW = THEME.add(new Setting.Num("glow", "Glow intensity", 1, 0, 2, 0.05));
 
@@ -45,6 +45,17 @@ public final class Modules {
     public static final Module TIME_CHANGER = m("timechanger", "Time Changer", RENDER, false, "Client-side time of day (visual only).");
     public static final Setting.Num TIME = TIME_CHANGER.add(new Setting.Num("time", "Time", 0.75, 0, 1, 0.01));
     public static final Module NO_HURT_CAM = m("nohurtcam", "No Hurt Cam", RENDER, false, "Removes the camera shake when you take damage.");
+
+    // ---------------- COSMETICS (locker) ----------------
+    public static final Module COSMETICS = m("cosmetics", "Cosmetics", COSMETIC, true, "Your locker: capes, wings, hats, halos, auras and pets. All free, only on your own player.");
+    public static final Setting.Mode COS_CAPE = COSMETICS.add(new Setting.Mode("cape", "Cape", "xx", gg.poison.legacy.cosmetics.Catalog.options(gg.poison.legacy.cosmetics.Catalog.Slot.CAPE)));
+    public static final Setting.Mode COS_HAT = COSMETICS.add(new Setting.Mode("hat", "Hat", "none", gg.poison.legacy.cosmetics.Catalog.options(gg.poison.legacy.cosmetics.Catalog.Slot.HAT)));
+    public static final Setting.Mode COS_FACE = COSMETICS.add(new Setting.Mode("face", "Face", "none", gg.poison.legacy.cosmetics.Catalog.options(gg.poison.legacy.cosmetics.Catalog.Slot.FACE)));
+    public static final Setting.Mode COS_HALO = COSMETICS.add(new Setting.Mode("halo", "Halo", "none", gg.poison.legacy.cosmetics.Catalog.options(gg.poison.legacy.cosmetics.Catalog.Slot.HALO)));
+    public static final Setting.Mode COS_WINGS = COSMETICS.add(new Setting.Mode("wings", "Wings", "none", gg.poison.legacy.cosmetics.Catalog.options(gg.poison.legacy.cosmetics.Catalog.Slot.WINGS)));
+    public static final Setting.Mode COS_BACK = COSMETICS.add(new Setting.Mode("back", "Back", "none", gg.poison.legacy.cosmetics.Catalog.options(gg.poison.legacy.cosmetics.Catalog.Slot.BACK)));
+    public static final Setting.Mode COS_AURA = COSMETICS.add(new Setting.Mode("aura", "Aura", "none", gg.poison.legacy.cosmetics.Catalog.options(gg.poison.legacy.cosmetics.Catalog.Slot.AURA)));
+    public static final Setting.Mode COS_PET = COSMETICS.add(new Setting.Mode("pet", "Pet", "none", gg.poison.legacy.cosmetics.Catalog.options(gg.poison.legacy.cosmetics.Catalog.Slot.PET)));
 
     // ---------------- WORLD ----------------
     public static final Module SKYBOX = m("skybox", "Custom Sky", WORLD, true, "Replaces the sky with a hand-made animated skybox. Costs ~0 FPS.");

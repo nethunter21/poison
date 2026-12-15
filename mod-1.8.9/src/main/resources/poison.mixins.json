@@ -4,6 +4,7 @@
   "package": "gg.poison.legacy.mixin",
   "compatibilityLevel": "JAVA_8",
   "client": [
+    "AbstractClientPlayerEntityMixin",
     "ClientPlayerInteractionManagerMixin",
     "GameRendererMixin",
     "HeldItemRendererMixin",
