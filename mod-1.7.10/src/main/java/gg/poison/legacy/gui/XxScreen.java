@@ -96,6 +96,8 @@ public class XxScreen extends Screen {
             GlStateManager.rotate(pitch, 1, 0, 0);
             GlStateManager.rotate(yaw, 0, 1, 0);
             e.bodyYaw = e.prevBodyYaw = 0; e.yaw = e.prevYaw = 0; e.pitch = e.prevPitch = 0; e.headYaw = e.prevHeadYaw = 0;
+            // 1.7 players sit at eye level (like the inventory screen does)
+            GlStateManager.translate(0, e.heightOffset, 0);
             Wardrobe.preview = true;
             EntityRenderDispatcher d = EntityRenderDispatcher.INSTANCE;
             d.yaw = 180;

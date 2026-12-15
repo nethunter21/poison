@@ -28,6 +28,13 @@ contextBridge.exposeInMainWorld('poisonNative', {
     lrc: (file) => ipcRenderer.invoke('poison:music:lrc', file),
     remove: (file) => ipcRenderer.invoke('poison:music:remove', file),
   },
+  store: {
+    search: (q) => ipcRenderer.invoke('poison:store:search', q),
+    download: (item) => ipcRenderer.invoke('poison:store:download', item),
+    playlist: (link) => ipcRenderer.invoke('poison:store:playlist', link),
+    match: (track) => ipcRenderer.invoke('poison:store:match', track),
+    cleanup: (file) => ipcRenderer.invoke('poison:store:cleanup', file),
+  },
   pathFor: (file) => { try { return webUtils.getPathForFile(file); } catch { return ''; } },
   onProgress: sub('poison:progress'),
   onLog: sub('poison:log'),

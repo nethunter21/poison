@@ -1,4 +1,4 @@
-/* POISON CLIENT — small HTTP helpers.
+/* XX Client — small HTTP helpers.
  * Inside Electron we use net.fetch (Chromium's network stack: honours the system proxy
  * and certificate store). Outside Electron (tests) we fall back to Node's fetch.
  */

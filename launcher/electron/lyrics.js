@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const API = 'https://lrclib.net/api';
-const UA = 'POISON-Client/1.6';
+const UA = 'XX-Client/2.0';
 // Electron's net.fetch honours the system proxy; plain fetch when run under Node (tests)
 const doFetch = (() => { try { const e = require('electron'); return e && e.net && e.net.fetch ? e.net.fetch.bind(e.net) : fetch; } catch { return fetch; } })();
 

@@ -1,7 +1,7 @@
 {
   "name": "poison-client",
-  "version": "1.6.0",
-  "description": "POISON — legit PvP client launcher: cinematic motion blur, butterfly knife, music player, 100+ modules.",
+  "version": "2.0.0",
+  "description": "XX Client: legit PvP client launcher with free cosmetics locker, motion blur, custom skies, music with live lyrics.",
   "main": "electron/main.js",
   "private": true,
   "scripts": {
@@ -19,12 +19,12 @@
     "minecraft-launcher-core": "^3.18.2",
     "msmc": "^5.0.5"
   },
-  "author": "POISON",
+  "author": "@unsentlove.",
   "homepage": "https://github.com/nethunter21/poison",
   "build": {
     "appId": "gg.poison.client",
-    "productName": "POISON Client",
-    "copyright": "POISON Client",
+    "productName": "XX Client",
+    "copyright": "XX Client by @unsentlove.",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -33,6 +33,7 @@
       "index.html",
       "css/**",
       "js/**",
+      "img/**",
       "electron/**",
       "build/icon.png",
       "package.json",
@@ -49,16 +50,16 @@
       ]
     },
     "portable": {
-      "artifactName": "POISON-Client-${version}-portable.exe"
+      "artifactName": "XX-Client-${version}-portable.exe"
     },
     "nsis": {
-      "artifactName": "POISON-Client-${version}-setup.exe",
+      "artifactName": "XX-Client-${version}-setup.exe",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "shortcutName": "POISON Client"
+      "shortcutName": "XX Client"
     },
     "extraResources": [
       {

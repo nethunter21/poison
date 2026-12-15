@@ -1,4 +1,4 @@
-/* POISON launcher UI. Plain DOM, no frameworks, nothing animating while idle. */
+/* XX Client launcher UI. Plain DOM, no frameworks, nothing animating while idle. */
 (function () {
   'use strict';
   const native = window.poisonNative || null;
@@ -15,10 +15,20 @@
     { name: 'Minemen Club', host: 'minemen.club' },
     { name: 'CubeCraft', host: 'play.cubecraft.net' },
   ];
-  const ACCENTS = { mint: ['#4dffb4', '#1ed98f'], poison: ['#ff8a00', '#ff2e88'], vapor: ['#a855f7', '#16c8ff'], ice: ['#7dd3fc', '#a5b4fc'], gold: ['#ffd23f', '#ff8a00'], blood: ['#ff4d5e', '#ff6a3d'] };
+  // same themes as the in-game menu (Palette.java)
+  const THEMES = [
+    ['xx', 'XX Signature', '#b45cff', '#ff3df0'], ['cyber', 'Cyberpunk', '#00e5ff', '#ff2e88'], ['mint', 'Mint', '#4dffb4', '#1ed98f'],
+    ['poison', 'Poison', '#ff8a00', '#ff2e88'], ['toxic', 'Toxic', '#7cff00', '#00ffc8'], ['vapor', 'Vaporwave', '#a855f7', '#16c8ff'],
+    ['gold', 'Gold Rush', '#ffd23f', '#ff8a00'], ['blood', 'Blood Moon', '#ff1744', '#ff6a3d'], ['ice', 'Glacier', '#7dd3fc', '#a5b4fc'],
+    ['sakura', 'Sakura', '#ff8fc8', '#ffd1e8'], ['ocean', 'Deep Ocean', '#2ec5ff', '#2563eb'], ['mono', 'Monochrome', '#f2f2f2', '#8a8a8a'],
+    ['rainbow', 'Prism', '#ff4d8d', '#4dd2ff'],
+  ];
+  const CATALOG = window.XX_CATALOG || [];
+  const SLOTS = [['cape', 'Capes'], ['hat', 'Hats'], ['face', 'Face'], ['halo', 'Halos'], ['wings', 'Wings'], ['back', 'Back'], ['aura', 'Auras'], ['pet', 'Pets']];
+  const RARITY = { Mythic: '255,61,240', Legendary: '255,176,32', Epic: '180,92,255', Rare: '46,197,255', Common: '154,163,173' };
   const DEFAULTS = {
     version: '1.21.4', other: '', ram: 3072, jvm: OPT_JVM, javaPath: '', width: 1280, height: 720, fullscreen: false,
-    closeOnLaunch: false, accent: 'mint', ticker: true, servers: DEFAULT_SERVERS, join: '', cfgVersion: '',
+    closeOnLaunch: false, theme: 'xx', servers: DEFAULT_SERVERS, join: '', cfgVersion: '',
   };
   let S;
   try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('poison.launcher') || '{}') }; } catch { S = { ...DEFAULTS }; }
@@ -40,35 +50,36 @@
     $$('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + page));
     if (page === 'client') renderClient();
     if (page === 'music') loadSongs();
+    if (page === 'locker') renderLocker();
   }
   $$('.nav').forEach((n) => n.addEventListener('click', () => go(n.dataset.page)));
 
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(',');
   function applyLook() {
-    const [a, b] = ACCENTS[S.accent] || ACCENTS.mint;
+    const t = THEMES.find((x) => x[0] === S.theme) || THEMES[0];
     const r = document.documentElement.style;
-    r.setProperty('--accent', a);
-    r.setProperty('--accent2', b);
-    r.setProperty('--accent-rgb', [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)).join(','));
-    document.body.classList.toggle('no-ticker', !S.ticker);
+    r.setProperty('--accent', t[2]);
+    r.setProperty('--accent2', t[3]);
+    r.setProperty('--accent-rgb', rgb(t[2]));
+    r.setProperty('--accent2-rgb', rgb(t[3]));
   }
 
-  // simulated prices (for fun), built once; CSS scrolls it on the GPU
-  function buildTicker() {
-    const coins = [['BTC', 97000], ['ETH', 3500], ['SOL', 190], ['DOGE', 0.38], ['XMR', 185], ['PSN', 4.2], ['EMERALD', 13.4]];
-    const items = coins.map(([s, p]) => {
-      const ch = (Math.random() * 8 - 3).toFixed(2), price = p * (1 + ch / 100);
-      return `<span>${s} <b>$${price < 1 ? price.toFixed(4) : price.toLocaleString('en-US', { maximumFractionDigits: 2 })}</b> <i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch)}%</i></span>`;
-    }).join('') + '<span>SIMULATED · NOT FINANCIAL ADVICE · GG</span>';
-    $('#ticker').innerHTML = items + items;
+  /** Write the same change into every version's config (cosmetics + theme are shared). */
+  async function writeAll(id, patch) {
+    for (const v of poisonVersions) {
+      if (!(SCHEMA[v] || []).some((m) => m.id === id)) continue;
+      if (native && native.writeConfig) await native.writeConfig(v, { [id]: patch });
+    }
   }
 
   /* ------------------------------------------------------------ play */
   const NEWS = [
-    'Brand-new launcher: lighter, faster, real in-game settings',
-    'Music: drop any song, lyrics are found automatically in any language',
-    'Max FPS / Balanced / Ultra presets for every version',
-    'Cleaner glow on 1.8.9, custom skyboxes and world particles',
-    '1.7.10 support',
+    'Rebranded to XX Client: full black, glowing themes',
+    'Locker: 77 free cosmetics (capes, wings, halos, hats, pets, auras, crypto)',
+    'New in-game menu (Right Shift) with Mods, Locker, Themes, Music',
+    'Smoother 16-bit motion blur, 1.7 animations, held item position',
+    '8 new skies, 4 new particle styles, weather + fullbright',
+    'Search and download free songs right here, lyrics found automatically',
   ];
   let poisonVersions = Object.keys(SCHEMA);
   let account = { active: null, accounts: [] };
@@ -81,7 +92,7 @@
     const desc = { '1.21.4': 'Latest · Fabric', '1.8.9': 'PvP classic · Legacy Fabric', '1.7.10': 'Old-school · Legacy Fabric' };
     const order = ['1.21.4', '1.8.9', '1.7.10'].filter(isPoison).concat(poisonVersions.filter((v) => !['1.21.4', '1.8.9', '1.7.10'].includes(v)));
     $('#versions').innerHTML = order.map((v) => `<button type="button" class="ver ${!S.other && S.version === v ? 'active' : ''}" data-v="${v}">
-      <em>POISON</em><b>${v}</b><small>${desc[v] || 'Fabric'}</small></button>`).join('');
+      <em>XX CLIENT</em><b>${v}</b><small>${desc[v] || 'Fabric'}</small></button>`).join('');
     $$('.ver').forEach((b) => b.addEventListener('click', () => { S.version = b.dataset.v; S.other = ''; $('#otherVer').value = ''; save(); renderVersions(); updateLaunch(); }));
   }
 
@@ -110,7 +121,7 @@
     const v = currentVersion();
     const busy = $('#launchBtn').classList.contains('busy');
     if (busy) return;
-    $('#launchSub').textContent = !native ? 'desktop app only' : !account.active ? 'sign in first' : `${v} · ${isPoison(v) ? 'POISON' : 'Vanilla'} · ${(S.ram / 1024).toFixed(1)} GB`;
+    $('#launchSub').textContent = !native ? 'desktop app only' : !account.active ? 'sign in first' : `${v} · ${isPoison(v) ? 'XX Client' : 'Vanilla'} · ${(S.ram / 1024).toFixed(1)} GB`;
   }
 
   function drawFace(url) {
@@ -147,7 +158,7 @@
   async function launch(server) {
     const btn = $('#launchBtn');
     if (btn.classList.contains('busy')) return;
-    if (!native) { toast('Desktop app only', 'Open POISON Client to play.', true); return; }
+    if (!native) { toast('Desktop app only', 'Open XX Client to play.', true); return; }
     if (!account.active) { toast('Sign in first', 'Use "Sign in" with your Microsoft account.', true); return; }
     const v = currentVersion();
     if (!server && S.join !== '' && S.servers[+S.join]) server = S.servers[+S.join];
@@ -189,7 +200,7 @@
   $('#launchBtn').addEventListener('click', () => launch());
 
   /* ------------------------------------------------------------ client config */
-  const CATS = { render: 'Render', fx: 'Effects', anim: 'Animations', camera: 'Camera', hud: 'HUD', music: 'Music', crypto: 'Crypto', util: 'Utility', world: 'World', perf: 'Performance' };
+  const CATS = { render: 'Render', fx: 'Effects', anim: 'Animations', camera: 'Camera', hud: 'HUD', music: 'Music', crypto: 'Crypto', util: 'Utility', world: 'World', perf: 'Performance', cosmetic: 'Cosmetics' };
   let cfg = { modules: {} }, cfgCat = 'all', openMods = new Set(), pendingWrite = {}, writeTimer = 0;
   const cfgVersion = () => (isPoison(S.cfgVersion) ? S.cfgVersion : isPoison(S.version) ? S.version : poisonVersions[0]);
 
@@ -274,10 +285,10 @@
   $('#modSearch').addEventListener('input', renderMods);
 
   // presets touch only modules that exist in the selected version
-  const HEAVY = ['motionblur', 'screenglow', 'trail', 'aura', 'chinahat', 'itemglow', 'selfchams', 'itemchams', 'beatsync', 'tickerhud', 'arraylist', 'particles'];
+  const HEAVY = ['motionblur', 'screenglow', 'trail', 'aura', 'chinahat', 'itemglow', 'selfchams', 'itemchams', 'beatsync', 'arraylist', 'particles'];
   const PRESETS = {
     fps: { off: HEAVY, on: [], quality: 'low', sky: 'off' },
-    balanced: { off: ['aura', 'beatsync', 'tickerhud'], on: ['screenglow', 'trail', 'itemglow', 'selfchams', 'particles'], quality: 'medium', sky: null },
+    balanced: { off: ['aura', 'beatsync'], on: ['screenglow', 'trail', 'itemglow', 'selfchams', 'particles'], quality: 'medium', sky: null },
     ultra: { off: [], on: HEAVY.concat(['jumpcircles', 'hitfx', 'killfx']), quality: 'ultra', sky: null },
   };
   $$('[data-preset]').forEach((b) => b.addEventListener('click', () => {
@@ -448,6 +459,119 @@
   document.addEventListener('dragover', (e) => e.preventDefault());
   document.addEventListener('drop', (e) => e.preventDefault());
 
+  /* ------------------------------------------------------------ locker */
+  let lkSlot = 'cape', lkCfg = { modules: {} };
+  const lkItem = (slot, id) => CATALOG.find((c) => c.slot === slot && c.id === id);
+  const lkImg = (it) => `img/locker/${it.slot}-${it.id}.png`;
+  function lkValue(slot) {
+    const mods = SCHEMA[cfgVersion()] || [];
+    const m = mods.find((x) => x.id === 'cosmetics');
+    const s = m && m.settings.find((x) => x.id === slot);
+    const c = lkCfg.modules.cosmetics;
+    return c && c.s && c.s[slot] !== undefined ? c.s[slot] : s ? s.def : 'none';
+  }
+  async function renderLocker() {
+    lkCfg = native && native.readConfig ? await native.readConfig(cfgVersion()) : { modules: {} };
+    drawLocker();
+  }
+  function drawLocker() {
+    const c = lkCfg.modules.cosmetics, mod = (SCHEMA[cfgVersion()] || []).find((x) => x.id === 'cosmetics');
+    const on = c && c.on !== undefined ? c.on : mod ? mod.on : true;
+    $('#lkOn').classList.toggle('on', on);
+    $('#lkCount').textContent = CATALOG.length;
+    $('#lkSlots').innerHTML = SLOTS.map(([k, n]) => `<button type="button" class="chip ${k === lkSlot ? 'active' : ''}" data-slot="${k}">${n}${lkValue(k) !== 'none' ? ' ●' : ''}</button>`).join('');
+    $$('[data-slot]').forEach((b) => b.addEventListener('click', () => { lkSlot = b.dataset.slot; drawLocker(); }));
+    const cur = lkValue(lkSlot);
+    const items = CATALOG.filter((x) => x.slot === lkSlot);
+    $('#lkTiles').innerHTML = `<button type="button" class="tile ${cur === 'none' ? 'on' : ''}" data-eq="none" style="--rc:120,120,130"><div class="pic"><div class="none"></div></div><b>None</b><small>unequip</small></button>` +
+      items.map((it) => `<button type="button" class="tile ${cur === it.id ? 'on' : ''}" data-eq="${esc(it.id)}" style="--rc:${RARITY[it.rarity] || RARITY.Common}">
+        <div class="pic"><img src="${lkImg(it)}" alt="" loading="lazy" /></div><b>${esc(it.name)}</b><small>${esc(it.rarity)} <em>· ${esc(it.theme)}</em></small></button>`).join('');
+    $$('[data-eq]').forEach((b) => b.addEventListener('click', () => equip(lkSlot, b.dataset.eq)));
+    const big = lkItem(lkSlot, cur) || lkItem('cape', lkValue('cape')) || SLOTS.map(([k]) => lkItem(k, lkValue(k))).find(Boolean);
+    $('#lkBig').src = big ? lkImg(big) : '';
+    $('#lkBig').hidden = !big;
+    $('#lkEquipped').innerHTML = SLOTS.map(([k, n]) => { const it = lkItem(k, lkValue(k)); return it ? `<div class="eq" data-go="${k}"><img src="${lkImg(it)}" alt="" /><span>${n}</span><b>${esc(it.name)}</b></div>` : ''; }).join('') || '<p class="muted small">Nothing equipped.</p>';
+    $$('[data-go]').forEach((e) => e.addEventListener('click', () => { lkSlot = e.dataset.go; drawLocker(); }));
+  }
+  function equip(slot, id) {
+    const c = lkCfg.modules.cosmetics || (lkCfg.modules.cosmetics = { s: {} });
+    c.s = { ...(c.s || {}), [slot]: id };
+    drawLocker();
+    writeAll('cosmetics', { s: { [slot]: id } });
+  }
+  $('#lkOn').addEventListener('click', () => {
+    const c = lkCfg.modules.cosmetics || (lkCfg.modules.cosmetics = { s: {} });
+    c.on = !$('#lkOn').classList.contains('on');
+    drawLocker();
+    writeAll('cosmetics', { on: c.on });
+  });
+
+  /* ------------------------------------------------------------ song search + playlist import */
+  let stResults = [];
+  const stState = new Map(); // key -> 'busy' | 'done' | 'miss'
+  const stKey = (r) => r.source + ':' + r.ref;
+  $$('[data-st]').forEach((b) => b.addEventListener('click', () => {
+    $$('[data-st]').forEach((x) => x.classList.toggle('active', x === b));
+    $('#stSearch').hidden = b.dataset.st !== 'search';
+    $('#stPlaylist').hidden = b.dataset.st !== 'playlist';
+    stResults = []; drawResults();
+  }));
+  function drawResults() {
+    $('#stResults').innerHTML = stResults.map((r, i) => {
+      if (r.miss) return `<div class="res miss"><div class="meta"><b>${esc(r.title)}</b><span>${esc(r.artist)}</span></div><span class="src">${r.pending ? 'looking…' : 'no free copy'}</span><span></span></div>`;
+      const st = stState.get(stKey(r));
+      return `<div class="res ${st === 'done' ? 'done' : ''}"><div class="meta"><b>${esc(r.title)}</b><span>${esc(r.artist || 'Unknown artist')}${r.want ? ' · for "' + esc(r.want) + '"' : ''}</span></div>
+        <span class="src">${esc(r.source === 'archive' ? 'Internet Archive' : 'ccMixter')} · ${esc(r.license || '')}</span>
+        <button type="button" class="btn sm" data-get="${i}" ${st ? 'disabled' : ''}>${st === 'busy' ? 'Getting…' : st === 'done' ? 'Added ✓' : 'Get'}</button></div>`;
+    }).join('');
+    $$('[data-get]').forEach((b) => b.addEventListener('click', () => getSong(stResults[+b.dataset.get])));
+    $('#stGetAll').hidden = !stResults.some((r) => !r.miss && !stState.get(stKey(r)));
+  }
+  async function getSong(r) {
+    if (!native || !native.store) return toast('Desktop app only', '', true);
+    const k = stKey(r);
+    if (stState.get(k)) return;
+    stState.set(k, 'busy'); drawResults();
+    const d = await native.store.download(r);
+    if (!d.ok) { stState.delete(k); drawResults(); return toast('Download failed', d.message, true); }
+    await addFiles([d.file]);
+    native.store.cleanup(d.file);
+    stState.set(k, 'done'); drawResults();
+  }
+  async function doSearch() {
+    const q = $('#stQuery').value.trim();
+    if (!q || !native || !native.store) return;
+    $('#stGo').disabled = true; $('#stResults').innerHTML = '<p class="muted small">Searching…</p>';
+    const r = await native.store.search(q);
+    $('#stGo').disabled = false;
+    stResults = r.results || [];
+    if (!r.ok) toast('Search failed', r.message, true);
+    drawResults();
+    if (r.ok && !stResults.length) $('#stResults').innerHTML = '<p class="muted small">No free copies found. Try the artist name or a genre.</p>';
+  }
+  $('#stGo').addEventListener('click', doSearch);
+  $('#stQuery').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+  $('#stImport').addEventListener('click', async () => {
+    if (!native || !native.store) return;
+    const link = $('#stLink').value.trim();
+    if (!link) return;
+    $('#stImport').disabled = true;
+    const p = await native.store.playlist(link);
+    if (!p.ok) { $('#stImport').disabled = false; return toast('Import failed', p.message, true); }
+    toast(`${p.name || 'Playlist'}: ${p.tracks.length} tracks`, 'Looking for free copies…');
+    stResults = p.tracks.map((t) => ({ miss: true, pending: true, title: t.title, artist: t.artist }));
+    drawResults();
+    for (let i = 0; i < p.tracks.length; i++) {
+      const m = await native.store.match(p.tracks[i]);
+      stResults[i] = m.ok && m.item ? { ...m.item, want: p.tracks[i].title } : { miss: true, title: p.tracks[i].title, artist: p.tracks[i].artist };
+      drawResults();
+    }
+    $('#stImport').disabled = false;
+    const found = stResults.filter((r) => !r.miss).length;
+    toast('Playlist checked', `${found} of ${p.tracks.length} tracks have a free copy.`);
+  });
+  $('#stGetAll').addEventListener('click', async () => { for (const r of stResults.slice()) if (!r.miss && !stState.get(stKey(r))) await getSong(r); });
+
   /* ------------------------------------------------------------ settings */
   function renderSettings() {
     const ram = $('#ram');
@@ -460,9 +584,13 @@
     bindText('jvm', 'jvm'); bindText('javaPath', 'javaPath'); bindText('width', 'width', true); bindText('height', 'height', true);
     $('#jvmReset').addEventListener('click', () => { S.jvm = OPT_JVM; $('#jvm').value = OPT_JVM; save(); toast('Optimized Java arguments restored'); });
     const bindSwitch = (id, key, after) => { const el = $('#' + id); el.classList.toggle('on', !!S[key]); el.addEventListener('click', () => { S[key] = !S[key]; el.classList.toggle('on', S[key]); save(); after && after(); }); };
-    bindSwitch('fullscreen', 'fullscreen'); bindSwitch('closeOnLaunch', 'closeOnLaunch'); bindSwitch('tickerOn', 'ticker', applyLook);
-    $('#swatches').innerHTML = Object.entries(ACCENTS).map(([k, [a]]) => `<button type="button" class="${k === S.accent ? 'active' : ''}" style="background:${a}" data-acc="${k}" title="${k}"></button>`).join('');
-    $$('[data-acc]').forEach((b) => b.addEventListener('click', () => { S.accent = b.dataset.acc; save(); applyLook(); $$('[data-acc]').forEach((x) => x.classList.toggle('active', x === b)); }));
+    bindSwitch('fullscreen', 'fullscreen'); bindSwitch('closeOnLaunch', 'closeOnLaunch');
+    $('#themes').innerHTML = THEMES.map(([id, name, a, b]) => `<button type="button" class="theme ${id === S.theme ? 'active' : ''}" data-theme="${id}"><i style="background:linear-gradient(90deg,${a},${b});box-shadow:0 0 12px ${a}66"></i>${esc(name)}</button>`).join('');
+    $$('[data-theme]').forEach((b) => b.addEventListener('click', () => {
+      S.theme = b.dataset.theme; save(); applyLook();
+      $$('[data-theme]').forEach((x) => x.classList.toggle('active', x === b));
+      writeAll('theme', { s: { mode: S.theme } });
+    }));
     $$('[data-folder]').forEach((b) => b.addEventListener('click', () => {
       if (!native) return;
       const v = currentVersion(), f = b.dataset.folder;
@@ -473,13 +601,12 @@
   /* ------------------------------------------------------------ boot */
   async function boot() {
     applyLook();
-    buildTicker();
     $('#news').innerHTML = NEWS.map((n) => `<li>${esc(n)}</li>`).join('');
     renderSettings();
     renderServers();
     if (native) {
       const info = await native.info();
-      $('#appVersion').textContent = 'POISON Client v' + info.version;
+      $('#appVersion').textContent = 'XX Client v' + info.version + ' · by @unsentlove.';
       $('#newsVer').textContent = 'v' + info.version;
       $('#gameDir').textContent = info.gameDir;
       if (Array.isArray(info.poisonFor) && info.poisonFor.length) poisonVersions = info.poisonFor.filter((v) => SCHEMA[v]).concat(info.poisonFor.filter((v) => !SCHEMA[v]));

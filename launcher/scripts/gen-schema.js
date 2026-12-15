@@ -38,6 +38,23 @@ const val = (a) => {
   return Number.isNaN(n) ? a : n;
 };
 
+// options that the Java code builds from other classes
+const CAT_SRC = fs.readFileSync(path.join(ROOT, 'mod-1.8.9/src/main/java/gg/poison/legacy/cosmetics/Catalog.java'), 'utf8');
+const PAL_SRC = fs.readFileSync(path.join(ROOT, 'mod-1.8.9/src/main/java/gg/poison/legacy/gui/Palette.java'), 'utf8');
+const PALETTE_IDS = JSON.parse('[' + /String\[\]\s+IDS\s*=\s*\{([^}]*)\}/.exec(PAL_SRC)[1] + ']');
+function catalogOptions(slot) {
+  const ids = [...CAT_SRC.matchAll(/c\("([^"]+)",\s*"[^"]*",\s*Slot\.(\w+)/g)].filter((m) => m[2] === slot).map((m) => m[1]);
+  return ['none'].concat(ids);
+}
+function resolveOptions(a) {
+  if (a.length === 1 && typeof a[0] === 'string') {
+    if (/Palette\.IDS$/.test(a[0])) return PALETTE_IDS;
+    const m = /Catalog\.options\(.*Slot\.(\w+)\)$/.exec(a[0]);
+    if (m) return catalogOptions(m[1]);
+  }
+  return a;
+}
+
 function parse(file) {
   const src = fs.readFileSync(file, 'utf8');
   const mods = [], byVar = {};
@@ -56,7 +73,7 @@ function parse(file) {
     const a = args(m[3]).map(val);
     const s = { id: a[0], name: a[1], type: m[2].toLowerCase(), def: a[2] };
     if (s.type === 'num') Object.assign(s, { min: a[3], max: a[4], step: a[5], unit: a[6] || '' });
-    if (s.type === 'mode') s.options = a.slice(3);
+    if (s.type === 'mode') s.options = resolveOptions(a.slice(3));
     if (s.type === 'color') s.def = '#' + ((s.def >>> 0) & 0xffffff).toString(16).padStart(6, '0');
     mod.settings.push(s);
   }

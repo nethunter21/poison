@@ -1,4 +1,4 @@
-/* POISON CLIENT — Electron main process. */
+/* XX Client — Electron main process. */
 const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -7,6 +7,7 @@ const game = require('./game');
 const library = require('./library');
 const lyrics = require('./lyrics');
 const poisoncfg = require('./poisoncfg');
+const store = require('./store');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -22,7 +23,7 @@ const bundledModsDir = () => (app.isPackaged ? path.join(process.resourcesPath, 
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 1000, minHeight: 640,
-    frame: false, backgroundColor: '#0b0d0c', title: 'POISON Client', show: false,
+    frame: false, backgroundColor: '#000000', title: 'XX Client', show: false,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
@@ -104,6 +105,18 @@ ipcMain.handle('poison:music:lyrics', async (_e, file, original) => {
 });
 ipcMain.handle('poison:music:lrc', (_e, file) => { try { return fs.readFileSync(lyrics.lrcPath(file), 'utf8'); } catch { return ''; } });
 ipcMain.handle('poison:music:remove', (_e, file) => { library.remove(musicDir(), file); return library.list(musicDir()); });
+
+/* ---------- song search (free / Creative Commons sources) + playlist import ---------- */
+ipcMain.handle('poison:store:search', async (_e, q) => { try { return await store.search(String(q || '')); } catch (e) { return { ok: false, results: [], message: e.message }; } });
+ipcMain.handle('poison:store:download', async (_e, item) => {
+  try { return { ok: true, file: await store.download(item, path.join(musicDir(), '.downloads')) }; } catch (e) { return { ok: false, message: e.message }; }
+});
+ipcMain.handle('poison:store:playlist', async (_e, link) => { try { return { ok: true, ...(await store.playlist(String(link || ''))) }; } catch (e) { return { ok: false, message: e.message }; } });
+ipcMain.handle('poison:store:match', async (_e, track) => { try { return { ok: true, item: await store.match(track || {}) }; } catch (e) { return { ok: false, message: e.message }; } });
+ipcMain.handle('poison:store:cleanup', (_e, file) => {
+  const dl = path.resolve(musicDir(), '.downloads');
+  if (file && path.dirname(path.resolve(file)) === dl) fs.rmSync(file, { force: true });
+});
 
 /* ---------- misc ---------- */
 ipcMain.handle('poison:openFolder', (_e, which, version, loader) => {

@@ -1,4 +1,4 @@
-/* POISON CLIENT — Java runtime manager.
+/* XX Client — Java runtime manager.
  * Downloads Mojang's official Java runtime (the same ones the vanilla launcher uses)
  * for the component a game version asks for, verifies every file's SHA-1, and caches it.
  * Users never have to install Java themselves.

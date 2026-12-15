@@ -1,6 +1,6 @@
-/* POISON CLIENT — Microsoft account login (Microsoft -> Xbox Live -> Minecraft services) via msmc.
+/* XX Client — Microsoft account login (Microsoft -> Xbox Live -> Minecraft services) via msmc.
  *
- * - Login opens Microsoft's own sign-in page in a popup window. POISON never sees the password.
+ * - Login opens Microsoft's own sign-in page in a popup window. XX Client never sees the password.
  * - Only the refresh token is persisted, encrypted with the OS keychain (DPAPI on Windows)
  *   through Electron's safeStorage. If encryption is unavailable we keep it in memory only.
  * - Supports several accounts; one is active.

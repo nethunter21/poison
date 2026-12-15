@@ -16,8 +16,8 @@ exports.default = async function afterPack(ctx) {
   vi.setFileVersion(v[0], v[1], v[2], 0, 1033);
   vi.setProductVersion(v[0], v[1], v[2], 0, 1033);
   vi.setStringValues({ lang: 1033, codepage: 1200 }, {
-    FileDescription: 'POISON Client', ProductName: 'POISON Client', CompanyName: 'POISON',
-    OriginalFilename: 'POISON Client.exe', InternalName: 'POISON Client', LegalCopyright: 'POISON Client',
+    FileDescription: 'XX Client', ProductName: 'XX Client', CompanyName: 'XX Client',
+    OriginalFilename: 'XX Client.exe', InternalName: 'XX Client', LegalCopyright: 'XX Client by @unsentlove.',
   });
   vi.outputToResourceEntries(res.entries);
   res.outputResource(exe);

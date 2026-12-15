@@ -1,4 +1,4 @@
-/* POISON CLIENT — game versions, Fabric profiles and launching (via minecraft-launcher-core). */
+/* XX Client — game versions, Fabric profiles and launching (via minecraft-launcher-core). */
 const fs = require('fs');
 const path = require('path');
 const { Client } = require('minecraft-launcher-core');
@@ -213,7 +213,7 @@ async function launch(opts, emit) {
   let poisonActive = false;
   if (opts.bundledModsDir) {
     poisonActive = syncPoisonMods(opts.version, !!custom, gameDir, opts.bundledModsDir);
-    emit('progress', { stage: 'fabric', text: poisonActive ? 'POISON in-game client installed' : 'Launching without the POISON in-game mod', done: 1, total: 1 });
+    emit('progress', { stage: 'fabric', text: poisonActive ? 'XX Client in-game mod installed' : 'Launching without the XX Client in-game mod', done: 1, total: 1 });
   }
 
   purgeBrokenLibraries(root);
